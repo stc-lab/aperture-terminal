@@ -26,11 +26,15 @@ async function open(context: BrowserContext): Promise<Page> {
   return page
 }
 const tab = (page: Page, name: string) => page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name }).click()
+async function command(page: Page, line: string) {
+  await page.getByRole('combobox', { name: 'Command line' }).fill(line)
+  await page.getByRole('button', { name: 'GO', exact: true }).click()
+}
 const fits = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
 
 test('a phone gets the light edition, with every section and no engine', async ({ context }) => {
   const page = await open(context)
-  await expect(page.locator('.brand')).toContainText('Live')
+  await expect(page.locator('.strip')).toContainText('Live')
   const btc = page.getByRole('link', { name: 'BTC Bitcoin' }).first()
   await expect(btc).toContainText('110.00')
   await expect(btc).toContainText('+10.00%')
@@ -41,21 +45,21 @@ test('a phone gets the light edition, with every section and no engine', async (
     await expect(page.locator('.chart canvas').first()).toBeVisible()
   }
   await fits(page)
-  await page.getByRole('link', { name: '‹ Markets' }).click()
-  await page.getByRole('searchbox').fill('volatility')
-  await page.getByRole('link', { name: 'VIX' }).click()
+  await page.getByRole('link', { name: 'Back to Markets' }).click()
+  await command(page, 'volatility')
+  await expect(page.getByRole('heading', { name: 'Cboe Volatility Index' })).toBeVisible()
   await expect(page.locator('.chart canvas').first()).toBeVisible()
   await page.getByText('Sources').click()
   await expect(page.locator('details')).toContainText('PDDL')
 
   await tab(page, 'Companies')
-  await page.locator('.group .item').first().click()
+  await command(page, '1') // the number printed beside the first row
   await expect(page.getByRole('cell', { name: 'Revenue', exact: true }).first()).toBeVisible()
-  await page.getByRole('button', { name: 'Dividends' }).click()
+  await command(page, 'WDGT DVD')
   await expect(page.getByRole('columnheader', { name: 'DPS' })).toBeVisible()
   await fits(page)
   await tab(page, 'Economy')
-  await page.getByRole('link', { name: 'US yield curve' }).click()
+  await command(page, 'crv')
   await expect(page.getByText('Par yields', { exact: true })).toBeVisible()
   await page.goBack()
   await page.getByRole('link', { name: 'United Kingdom' }).click()
@@ -72,25 +76,25 @@ test('holdings survive a visit, a backup and a restore', async ({ context }) => 
   await page.getByLabel('Amount').fill('1,000.5')
   await page.getByLabel(/Price paid/).fill('100')
   await page.getByRole('button', { name: 'Add' }).click()
-  await expect(page.locator('.price')).toContainText('110,055.00')
-  await expect(page.locator('.head')).toContainText('+10,005.00 USD since you bought')
+  await expect(page.locator('.total')).toContainText('110,055.00')
+  await expect(page.locator('.total')).toContainText('+10,005.00 USD since you bought')
   await page.close()
 
   page = await open(context)
   await tab(page, 'Portfolio')
-  await expect(page.locator('.price')).toContainText('110,055.00')
+  await expect(page.locator('.total')).toContainText('110,055.00')
   await tab(page, 'More')
   const [saved] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save a backup' }).click()])
   const backup = await readFile((await saved.path())!)
   page.on('dialog', (d) => void d.accept())
   await page.getByRole('button', { name: 'Erase my data' }).click()
   await tab(page, 'Portfolio')
-  await expect(page.locator('.price')).toHaveCount(0)
+  await expect(page.locator('.holding')).toHaveCount(0)
   await tab(page, 'More')
   await page.getByLabel('Backup file').setInputFiles({ name: 'broken.json', mimeType: 'application/json', buffer: Buffer.from('{}') })
   await page.getByLabel('Backup file').setInputFiles({ name: 'b.json', mimeType: 'application/json', buffer: backup })
   await tab(page, 'Portfolio')
-  await expect(page.locator('.price')).toContainText('110,055.00')
+  await expect(page.locator('.total')).toContainText('110,055.00')
 })
 
 test('the full version stays available, and asks before loading', async ({ context }) => {

@@ -1,5 +1,6 @@
 import { beforeEach, expect, test } from 'vitest'
 import { newestFirst, readStats, readTick, within, type Price, type Row } from './data'
+import { directory, suggest } from './command'
 import { appraise, dollars, load, parse, type Mine } from './store'
 
 const price = (last: number, open: number | null = null): Price => ({ last, open, high: null, low: null, volume: null, at: 0 })
@@ -43,4 +44,12 @@ test('shows the newest year first and cuts a chart to its last days', () => {
   expect(newestFirst(t).columns.map((c: any) => c.key)).toEqual(['line', 'c1', 'c0', 'spark'])
   const c = within({ type: 'chart', series: [{ data: [[0, 1], [86400 * 9, 2], [86400 * 10, 3]] }, { data: [] }] }, 2)
   expect(c.series.map((s: any) => s.data.length)).toEqual([2, 0])
+})
+
+test('the command line finds securities, functions and company pages', () => {
+  const all = directory({ generatedAt: '', series: [], sources: [], pages: ['CRV'], board: [{ type: 'table', title: 'Commodities', rows: [{ symbol: 'GOLD', name: 'Gold' }] }], companies: [{ symbol: 'AAPL', name: 'Apple Inc.', sector: '' }] })
+  const to = (q: string) => suggest(q, all)[0]?.to
+  expect([to('btc'), to(' BTC  gp '), to('apple'), to('AAPL DVD'), to('aapl fa'), to('port'), to('gold')]).toEqual(['markets/BTC', 'markets/BTC', 'companies/AAPL', 'companies/AAPL/DVD', 'companies/AAPL', 'portfolio', 'markets/GOLD'])
+  expect(to('CRV')).toBe('economy/CRV') // the function comes before the coin of the same name
+  expect([to(''), to('zzzz'), to('COT')]).toEqual([undefined, undefined, undefined]) // COT was not in this update
 })

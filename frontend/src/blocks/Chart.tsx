@@ -30,7 +30,7 @@ export function Chart({ block }: { block: Block }) {
       rightPriceScale: { borderColor: GRID, mode: block.log ? PriceScaleMode.Logarithmic : PriceScaleMode.Normal, scaleMargins: { top: 0.12, bottom: 0.06 } },
       timeScale: { borderColor: GRID, minBarSpacing: 0.02, timeVisible: !!block.intraday },
       handleScroll: { vertTouchDrag: false }, // a finger moving up or down scrolls the page
-      crosshair: { mode: 0, vertLine: { color: MUTED, labelBackgroundColor: '#2a333a' }, horzLine: { color: MUTED, labelBackgroundColor: '#2a333a' } },
+      crosshair: { mode: 0, vertLine: { color: MUTED, labelBackgroundColor: '#5a3a0a' }, horzLine: { color: MUTED, labelBackgroundColor: '#5a3a0a' } },
       localization: { priceFormatter: (x: number) => (Math.abs(x) >= 1e6 ? format(x, 'big') : fixed(x, autoDigits(x))), timeFormatter: (t: number) => when(t * 1000) },
     })
     chartRef.current = chart

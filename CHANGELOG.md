@@ -14,6 +14,9 @@ Format: [Keep a Changelog](https://keepachangelog.com). Versions follow [Semanti
 - Browser edition: asks before loading on a phone or small device, and uses less memory there.
 - A busy port is avoided, a second start opens the running terminal, and a broken or moved environment is rebuilt.
 
+### Changed
+- New look in every edition: amber on black, red title strips, yellow market keys and a green GO key, with glass only on the controls that float above the data. It turns solid when the device asks for less transparency.
+
 ### Fixed
 - The US yield curve failed from 1 January until the first trading day of the year.
 - A company typed on the first start, before the US listings have loaded, is no longer called unknown. The command waits for the listings.
