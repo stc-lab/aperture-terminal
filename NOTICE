@@ -1,0 +1,16 @@
+Aperture Terminal
+Copyright Aperture Terminal contributors
+
+Licensed under the Apache License, Version 2.0.
+
+This product includes TradingView Lightweight Charts(TM), Copyright (c) TradingView, Inc. https://www.tradingview.com/
+used under the Apache License 2.0. The TradingView logo on charts is the attribution its licence notice asks for.
+
+The browser edition serves Pyodide (Mozilla Public License 2.0, source at https://github.com/pyodide/pyodide) and the Python
+packages listed in its engine/THIRD_PARTY.txt, each under its own licence.
+
+IBM Plex fonts, Copyright IBM Corp., SIL Open Font License 1.1.
+The optional all-MiniLM-L6-v2 model (sentence-transformers, Apache-2.0) is downloaded by the user and not distributed here.
+
+Aperture Terminal is independent. It is not affiliated with, endorsed by or derived from Bloomberg L.P. or any data provider.
+Market data is not covered by this licence; see docs/DATA_LICENSING.md.

@@ -1,0 +1,63 @@
+{
+ "experiment": "sentiment_vs_momentum",
+ "version": "0.1.0",
+ "python": "3.12.3",
+ "seconds": 1.1,
+ "components_missing": [],
+ "overlap_with_momentum": 0.7,
+ "from": "2022-10-09",
+ "to": "2026-12-30",
+ "rows": [
+  {
+   "horizon_days": 5,
+   "n": 1539,
+   "independent_windows": 307,
+   "corr_sentiment": 0.065,
+   "corr_momentum": 0.04,
+   "beta_sentiment": 0.073,
+   "p_sentiment": 0.252,
+   "p_momentum": 0.865,
+   "mean_forward_return_by_sentiment_fifth": [
+    -0.0054,
+    0.0061,
+    0.0035,
+    0.0021,
+    0.009
+   ]
+  },
+  {
+   "horizon_days": 20,
+   "n": 1524,
+   "independent_windows": 76,
+   "corr_sentiment": 0.119,
+   "corr_momentum": 0.14,
+   "beta_sentiment": 0.042,
+   "p_sentiment": 0.694,
+   "p_momentum": 0.277,
+   "mean_forward_return_by_sentiment_fifth": [
+    -0.0222,
+    0.0247,
+    0.0194,
+    0.0024,
+    0.0339
+   ]
+  },
+  {
+   "horizon_days": 60,
+   "n": 1484,
+   "independent_windows": 24,
+   "corr_sentiment": 0.002,
+   "corr_momentum": -0.006,
+   "beta_sentiment": 0.011,
+   "p_sentiment": 0.948,
+   "p_momentum": 0.907,
+   "mean_forward_return_by_sentiment_fifth": [
+    0.0472,
+    0.0454,
+    0.0496,
+    0.0172,
+    0.07
+   ]
+  }
+ ]
+}

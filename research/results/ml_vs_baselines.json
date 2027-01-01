@@ -1,0 +1,278 @@
+{
+ "experiment": "ml_vs_baselines",
+ "version": "0.1.0",
+ "python": "3.12.3",
+ "seconds": 34.4,
+ "data": [
+  {
+   "symbol": "BTC",
+   "source": "binance_archive",
+   "rows": 1825,
+   "to": "2026-12-30"
+  },
+  {
+   "symbol": "ETH",
+   "source": "binance_archive",
+   "rows": 1825,
+   "to": "2026-12-30"
+  },
+  {
+   "symbol": "WTI",
+   "source": "opendata",
+   "rows": 10318,
+   "to": "2026-12-29"
+  },
+  {
+   "symbol": "EURUSD",
+   "source": "opendata",
+   "rows": 7016,
+   "to": "2026-12-24"
+  }
+ ],
+ "tests": 24,
+ "better_than_baseline": 4,
+ "significant_after_holm": 0,
+ "significantly_worse": 4,
+ "rows": [
+  {
+   "symbol": "BTC",
+   "task": "volatility",
+   "model": "linear",
+   "n_test": 225,
+   "r2_vs_baseline": -0.032,
+   "dm_p": 0.7177,
+   "dataset": "d04022f902a72c20",
+   "holm_p": 1.0
+  },
+  {
+   "symbol": "BTC",
+   "task": "volatility",
+   "model": "forest",
+   "n_test": 225,
+   "r2_vs_baseline": 0.0168,
+   "dm_p": 0.8345,
+   "dataset": "d04022f902a72c20",
+   "holm_p": 1.0
+  },
+  {
+   "symbol": "BTC",
+   "task": "volatility",
+   "model": "boost",
+   "n_test": 225,
+   "r2_vs_baseline": -0.0555,
+   "dm_p": 0.5313,
+   "dataset": "d04022f902a72c20",
+   "holm_p": 1.0
+  },
+  {
+   "symbol": "BTC",
+   "task": "return",
+   "model": "linear",
+   "n_test": 225,
+   "r2_vs_baseline": -0.0546,
+   "dm_p": 0.031,
+   "dataset": "e93701b54430fb89",
+   "holm_p": 0.558
+  },
+  {
+   "symbol": "BTC",
+   "task": "return",
+   "model": "forest",
+   "n_test": 225,
+   "r2_vs_baseline": -0.1118,
+   "dm_p": 0.0009,
+   "dataset": "e93701b54430fb89",
+   "holm_p": 0.0198
+  },
+  {
+   "symbol": "BTC",
+   "task": "return",
+   "model": "boost",
+   "n_test": 225,
+   "r2_vs_baseline": -0.2494,
+   "dm_p": 0.0,
+   "dataset": "e93701b54430fb89",
+   "holm_p": 0.0
+  },
+  {
+   "symbol": "ETH",
+   "task": "volatility",
+   "model": "linear",
+   "n_test": 225,
+   "r2_vs_baseline": 0.0175,
+   "dm_p": 0.8367,
+   "dataset": "f8a1b4e40e63d843",
+   "holm_p": 1.0
+  },
+  {
+   "symbol": "ETH",
+   "task": "volatility",
+   "model": "forest",
+   "n_test": 225,
+   "r2_vs_baseline": 0.0718,
+   "dm_p": 0.3216,
+   "dataset": "f8a1b4e40e63d843",
+   "holm_p": 1.0
+  },
+  {
+   "symbol": "ETH",
+   "task": "volatility",
+   "model": "boost",
+   "n_test": 225,
+   "r2_vs_baseline": 0.068,
+   "dm_p": 0.335,
+   "dataset": "f8a1b4e40e63d843",
+   "holm_p": 1.0
+  },
+  {
+   "symbol": "ETH",
+   "task": "return",
+   "model": "linear",
+   "n_test": 225,
+   "r2_vs_baseline": -0.0526,
+   "dm_p": 0.0734,
+   "dataset": "3206eaf6b2e96a11",
+   "holm_p": 1.0
+  },
+  {
+   "symbol": "ETH",
+   "task": "return",
+   "model": "forest",
+   "n_test": 225,
+   "r2_vs_baseline": -0.0824,
+   "dm_p": 0.087,
+   "dataset": "3206eaf6b2e96a11",
+   "holm_p": 1.0
+  },
+  {
+   "symbol": "ETH",
+   "task": "return",
+   "model": "boost",
+   "n_test": 225,
+   "r2_vs_baseline": -0.1758,
+   "dm_p": 0.0063,
+   "dataset": "3206eaf6b2e96a11",
+   "holm_p": 0.126
+  },
+  {
+   "symbol": "WTI",
+   "task": "volatility",
+   "model": "linear",
+   "n_test": 320,
+   "r2_vs_baseline": -0.7896,
+   "dm_p": 0.2672,
+   "dataset": "ff624431bb721b19",
+   "holm_p": 1.0
+  },
+  {
+   "symbol": "WTI",
+   "task": "volatility",
+   "model": "forest",
+   "n_test": 320,
+   "r2_vs_baseline": -0.907,
+   "dm_p": 0.0479,
+   "dataset": "ff624431bb721b19",
+   "holm_p": 0.7664
+  },
+  {
+   "symbol": "WTI",
+   "task": "volatility",
+   "model": "boost",
+   "n_test": 320,
+   "r2_vs_baseline": -0.7791,
+   "dm_p": 0.0905,
+   "dataset": "ff624431bb721b19",
+   "holm_p": 1.0
+  },
+  {
+   "symbol": "WTI",
+   "task": "return",
+   "model": "linear",
+   "n_test": 320,
+   "r2_vs_baseline": -0.0698,
+   "dm_p": 0.2597,
+   "dataset": "5dec48400c90d100",
+   "holm_p": 1.0
+  },
+  {
+   "symbol": "WTI",
+   "task": "return",
+   "model": "forest",
+   "n_test": 320,
+   "r2_vs_baseline": -0.0679,
+   "dm_p": 0.0388,
+   "dataset": "5dec48400c90d100",
+   "holm_p": 0.6596
+  },
+  {
+   "symbol": "WTI",
+   "task": "return",
+   "model": "boost",
+   "n_test": 320,
+   "r2_vs_baseline": -0.1973,
+   "dm_p": 0.0,
+   "dataset": "5dec48400c90d100",
+   "holm_p": 0.0
+  },
+  {
+   "symbol": "EURUSD",
+   "task": "volatility",
+   "model": "linear",
+   "n_test": 360,
+   "r2_vs_baseline": -0.0232,
+   "dm_p": 0.7122,
+   "dataset": "f4e405978c59a5f2",
+   "holm_p": 1.0
+  },
+  {
+   "symbol": "EURUSD",
+   "task": "volatility",
+   "model": "forest",
+   "n_test": 360,
+   "r2_vs_baseline": -0.0815,
+   "dm_p": 0.2964,
+   "dataset": "f4e405978c59a5f2",
+   "holm_p": 1.0
+  },
+  {
+   "symbol": "EURUSD",
+   "task": "volatility",
+   "model": "boost",
+   "n_test": 360,
+   "r2_vs_baseline": -0.0957,
+   "dm_p": 0.2183,
+   "dataset": "f4e405978c59a5f2",
+   "holm_p": 1.0
+  },
+  {
+   "symbol": "EURUSD",
+   "task": "return",
+   "model": "linear",
+   "n_test": 360,
+   "r2_vs_baseline": -0.0586,
+   "dm_p": 0.1336,
+   "dataset": "2e0d2d9add6ecd83",
+   "holm_p": 1.0
+  },
+  {
+   "symbol": "EURUSD",
+   "task": "return",
+   "model": "forest",
+   "n_test": 360,
+   "r2_vs_baseline": -0.1248,
+   "dm_p": 0.0155,
+   "dataset": "2e0d2d9add6ecd83",
+   "holm_p": 0.2945
+  },
+  {
+   "symbol": "EURUSD",
+   "task": "return",
+   "model": "boost",
+   "n_test": 360,
+   "r2_vs_baseline": -0.1706,
+   "dm_p": 0.0014,
+   "dataset": "2e0d2d9add6ecd83",
+   "holm_p": 0.0294
+  }
+ ]
+}

@@ -1,0 +1,89 @@
+name: ci
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  backend:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ["3.11", "3.13"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "${{ matrix.python }}", cache: pip, cache-dependency-path: backend/pyproject.toml }
+      - run: pip install -e "backend[dev]"
+      - run: ruff check .
+        working-directory: backend
+      - run: python -m pytest
+        working-directory: backend
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip, cache-dependency-path: backend/pyproject.toml }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: pip install -e backend && python scripts/build_docs.py --check
+      - run: npm ci && npm run build && npm test
+        working-directory: frontend
+      - run: npx playwright install --with-deps chromium && npm run e2e
+        working-directory: frontend
+  start:
+    strategy:
+      matrix: { os: [ubuntu-latest, windows-latest, macos-latest] }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: python start.py --setup
+  start-with-nothing-installed:
+    strategy:
+      matrix:
+        include:
+          - { os: ubuntu-latest, start: ./start.sh, check: ./start.sh }
+          - { os: macos-latest, start: ./start.command, check: ./start.command }
+          - { os: windows-latest, start: .\start.bat, check: ./start.bat }
+    runs-on: ${{ matrix.os }}
+    env: { APERTURE_PRIVATE_TOOLS: 1 }  # ignore the Python and Node.js that the runner comes with
+    steps:
+      - uses: actions/checkout@v4
+      - run: ${{ matrix.start }} --setup
+      - run: ${{ matrix.start }} --data-folder
+      - name: Private tools and the interface are really there, and a failure is reported
+        shell: bash
+        run: |
+          ls -d .tools/uv-* .tools/python/* .tools/node-*/aperture-ok .venv/aperture-stamp frontend/dist/index.html
+          APERTURE_OFFLINE=1 ${{ matrix.check }} --no-browser --port 8790 > started.txt 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:8790/api/meta > /dev/null && break; sleep 1; done
+          curl -sf -X POST -H 'content-type: application/json' -d '{"params":{}}' http://127.0.0.1:8790/api/run/HLTH | tee health.txt | head -c 1500 || { cat started.txt; exit 1; }
+          grep -q "Heavy calculations at once" health.txt
+          if ${{ matrix.check }} --no-such-option; then echo "A failure was reported as success"; exit 1; fi
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip, cache-dependency-path: backend/pyproject.toml }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - uses: actions/cache@v4
+        with: { path: .browser-cache, key: "browser-${{ hashFiles('scripts/build_browser.py', 'scripts/precompile.mjs') }}" }
+      - run: pip install -e backend && python scripts/build_browser.py --no-data
+      - name: Check the bundled libraries for published vulnerabilities
+        run: |
+          pip install pip-audit
+          grep " - " frontend/dist-browser/engine/THIRD_PARTY.txt | grep -v "^Pyodide" | awk '{print $1"=="$2}' > bundled.txt
+          pip-audit --no-deps --disable-pip -r bundled.txt
+      - run: node e2e/engine-check.mjs
+        working-directory: frontend
+      - run: npx playwright install --with-deps chromium && npm run e2e:browser
+        working-directory: frontend

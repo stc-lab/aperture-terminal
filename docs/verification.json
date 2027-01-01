@@ -1,0 +1,33 @@
+{
+ "date": "2026-12-31",
+ "providers": {
+  "opendata": {"status": "Working", "note": ""},
+  "binance_archive": {"status": "Working", "note": ""},
+  "coinbase": {"status": "Working", "note": "Prices, order book and stream"},
+  "kraken": {"status": "Working", "note": "Prices, order book and stream"},
+  "okx": {"status": "Working", "note": "Funding and open interest"},
+  "deribit": {"status": "Working", "note": ""},
+  "treasury": {"status": "Working", "note": "Curve, auctions and debt"},
+  "nyfed": {"status": "Working", "note": ""},
+  "ofr": {"status": "Working", "note": ""},
+  "worldbank": {"status": "Working", "note": ""},
+  "dbnomics": {"status": "Working", "note": "Its copy of US labour data stopped in January 2025; BLS is used instead when it answers"},
+  "ecb": {"status": "Working", "note": ""},
+  "cftc": {"status": "Working", "note": ""},
+  "finra": {"status": "Working", "note": ""},
+  "kenfrench": {"status": "Working", "note": ""},
+  "alternativeme": {"status": "Working", "note": ""},
+  "blockchaincom": {"status": "Working", "note": ""},
+  "mempool": {"status": "Working", "note": ""},
+  "defillama": {"status": "Working", "note": ""},
+  "gleif": {"status": "Working", "note": ""},
+  "openalex": {"status": "Working", "note": ""},
+  "hazards": {"status": "Working", "note": ""},
+  "carbongb": {"status": "Working", "note": ""},
+  "sec": {"status": "Partly checked", "note": "Financial facts and filing lists work. Documents, insider trades and 13F need a contact address, so they were tested on made-up data only"},
+  "rss": {"status": "Partly checked", "note": "Federal Reserve, SEC, ECB, Bank of England and BBC work. EIA refused the test machine. CNBC, Dow Jones, FT and CoinDesk were not tried"},
+  "bls": {"status": "Reached, limit used up", "note": "The shared test address had no keyless requests left that day; the format was tested on made-up data only"},
+  "openmeteo": {"status": "Reached, limit used up", "note": "Same reason"},
+  "gdelt": {"status": "Not confirmed", "note": "The connection was reset from the test machine"}
+ }
+}

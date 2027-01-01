@@ -1,0 +1,60 @@
+{
+ "experiment": "retrieval",
+ "version": "0.1.0",
+ "python": "3.12.3",
+ "seconds": 1.8,
+ "documents": 90,
+ "questions": 30,
+ "results": {
+  "keyword": {
+   "mrr": 0.357,
+   "top1": 0.267,
+   "top5": 0.467,
+   "ms_per_query": 1.1
+  },
+  "dense": {
+   "mrr": 0.658,
+   "top1": 0.5,
+   "top5": 0.9,
+   "ms_per_query": 8.8
+  },
+  "hybrid": {
+   "mrr": 0.524,
+   "top1": 0.367,
+   "top5": 0.833,
+   "ms_per_query": 7.1
+  }
+ },
+ "missed_in_top5": {
+  "keyword": [
+   "how nervous are investors right now",
+   "would my holdings survive another 2008",
+   "is this company cheap",
+   "who sits on the shares at the big funds",
+   "are executives buying their own stock",
+   "how steep is the treasury term structure",
+   "what is priced in for bitcoin swings",
+   "tell me when price crosses a level",
+   "find stocks with high returns on capital",
+   "time of year effects",
+   "random simulations of future wealth",
+   "big quakes this week",
+   "how busy is the blockchain",
+   "what will earnings day do to the share price",
+   "which things move together",
+   "worst fall from a peak"
+  ],
+  "dense": [
+   "what is priced in for bitcoin swings",
+   "tell me when price crosses a level",
+   "which things move together"
+  ],
+  "hybrid": [
+   "how steep is the treasury term structure",
+   "what is priced in for bitcoin swings",
+   "tell me when price crosses a level",
+   "find stocks with high returns on capital",
+   "which things move together"
+  ]
+ }
+}
