@@ -54,9 +54,22 @@ A web page may read a source only if the source allows it. Where one does not, a
 | Other headlines, GDELT, and Tiingo, Twelve Data, Alpha Vantage and FRED with your key | Not confirmed. The page tries, and explains a refusal |
 | Search by meaning (embedding model) | Not available. Keyword search works |
 
-It is also slower. The first visit downloads about 70 MB, and the first market overview fetches about 550 small files. In our tests on a fast connection the first screen took 10 seconds and every panel was filled after 50; a return visit took 15. Long model runs hold up other panels, because a page has one engine thread. Tested in Chromium only. It needs a current browser and about 400 MB of memory, so it is best on a computer. A phone, a device with under 4 GB of memory, data saving or little free storage is asked first, before anything large is downloaded.
+It is also slower. The first visit downloads about 70 MB, and the first market overview fetches about 550 small files. In our tests on a fast connection the first screen took 10 seconds and every panel was filled after 50; a return visit took 15. Long model runs hold up other panels, because a page has one engine thread. Tested in Chromium only. It needs a current browser and about 400 MB of memory, so it is best on a computer. Phones and tablets open the light edition instead. A device with under 4 GB of memory, data saving or little free storage is asked first, before anything large is downloaded.
 
 Every visitor has a separate terminal. Portfolios, notes, alerts, keys and layout are kept in that visitor's browser, and nobody else, including the site's owner, can see them.
+
+## Light edition
+
+`ADDRESS/lite/` is a separate small app for phones, tablets and anyone who prefers it. It has no engine in the page. In our tests the first screen needed about 0.6 MB and the page's own code used about 10 MB of memory. Phones and tablets are sent there; `ADDRESS/?full` opens the full terminal on them, and that choice is remembered.
+
+| | |
+|---|---|
+| Live | Crypto prices and charts, read from Coinbase by the visitor's device. The stream stops while the page is hidden |
+| Nightly | Currencies, commodities, indices, rates, US economy, yield curve, auctions, futures positioning, 22 countries, and the accounts and dividends of S&P 500 members |
+| Yours | A watchlist, and a portfolio of crypto and cash, in this browser's local storage. Backups are separate from the full edition's |
+| Not there | Commands, models, options, news, alerts, notes, and share prices, which no free source allows to be republished |
+
+`aperture/browser/lite.py` runs the ordinary functions during the nightly build and saves their results. Its network layer refuses every provider whose declared `redistribution` is not `public-domain`, `open` or `attribution`. To add a page, add its function to `PAGES` there, and its title to `PAGES` in `frontend/src/lite/App.tsx`.
 
 ## How it works
 

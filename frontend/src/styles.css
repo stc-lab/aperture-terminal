@@ -99,6 +99,7 @@ a { color: var(--link); text-decoration: none; } a:hover, .link:hover { text-dec
 .error { margin: 10px; padding: 8px 10px; border-left: 3px solid var(--down); background: #241616; max-width: 80ch; overflow-wrap: anywhere; } .error .link { margin-right: 12px; }
 .warnings { list-style: none; padding: 5px 10px 8px; color: var(--muted); font-size: 12px; } .warnings li { max-width: 110ch; padding-left: 10px; text-indent: -10px; } .warnings li::before { content: '· '; color: var(--warm); font-weight: 600; }
 .boot { margin: auto; text-align: center; }
+.choice { display: inline-block; margin-top: 14px; padding: 10px 18px; background: var(--accent); color: #14100c; font-weight: 600; } .boot button { padding: 10px; }
 .switcher { display: none; }
 @media (max-width: 820px) {
   .top > button, .stream, .top time { display: none; }

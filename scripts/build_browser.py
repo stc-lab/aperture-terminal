@@ -200,6 +200,7 @@ def main() -> None:
     else:
         limit = [] if args.companies is None else ["--companies", str(args.companies)]
         subprocess.run([sys.executable, "-m", "aperture.browser.snapshot", str(data), *limit], cwd=ROOT / "backend", check=True)
+        subprocess.run([sys.executable, "-m", "aperture.browser.lite", str(data)], cwd=ROOT / "backend", check=True)
     size = sum(f.stat().st_size for f in OUT.rglob("*") if f.is_file()) / 2**20
     print(f"Built {OUT.relative_to(ROOT)}, {size:.0f} MB")
 

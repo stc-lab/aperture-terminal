@@ -43,6 +43,8 @@ Every request goes through `core/http.py`: HTTPS only, an allow-list of hosts pe
 
 ## Browser edition
 
+Phones get a light edition (`frontend/src/lite`): it draws views that `browser/lite.py` saved during the nightly build, with the same chart and table components, and reads live crypto prices itself.
+
 The same package also runs inside a web page, through Pyodide in a worker. Only the edges change: requests reach the FastAPI application in memory instead of over HTTP, the network layer uses the browser's `fetch`, and the data folder is mirrored to IndexedDB. Functions, services and storage are shared, so code outside `aperture/browser` should not need to know which edition it is in; the few texts that do use `config.IN_BROWSER`. Imports of `statsmodels`, `sklearn` and `arch` must stay inside functions, as they arrive after the first screen. Details: [BROWSER_EDITION.md](BROWSER_EDITION.md).
 
 ## Set-up

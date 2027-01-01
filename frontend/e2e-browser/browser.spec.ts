@@ -94,10 +94,10 @@ test('asks before loading on a small device, and starts when told to', async ({ 
   const asked: string[] = []
   context.on('request', (r) => asked.push(r.url()))
   const page = await context.newPage()
-  await page.goto(SITE + '/terminal/')
+  await page.goto(SITE + '/terminal/?full')
   await expect(page.getByRole('alert')).toContainText('phone or tablet')
   expect(asked.filter((u) => u.includes('/engine/'))).toEqual([]) // nothing large is fetched before the answer
-  await page.getByRole('button', { name: 'Start anyway' }).click()
+  await page.getByRole('button', { name: 'Start the full version anyway' }).click()
   await expect(page.getByRole('status')).toContainText(/Loading|Starting/)
   await expect.poll(() => asked.filter((u) => u.includes('/engine/')).length).toBeGreaterThan(0)
   await context.close()

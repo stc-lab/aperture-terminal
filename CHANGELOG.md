@@ -5,6 +5,7 @@ Format: [Keep a Changelog](https://keepachangelog.com). Versions follow [Semanti
 ## [Unreleased]
 
 ### Added
+- Light edition for phones and tablets, at `lite/` on the published site: live crypto prices, currencies, commodities, rates, company accounts, economies, a watchlist and a portfolio, with no engine to load. Phones and tablets open it by themselves, and anyone can choose it.
 - Browser edition: the full terminal as a static web page, with data kept in the browser, backup, restore and erase. A workflow publishes it on GitHub Pages once Pages is switched on.
 - The program sets up its own environment: `start.bat`, `start.command` and `start.sh` need nothing installed, and fetch private copies of Python and Node.js when they are missing.
 - Memory and processor limits follow the computer. `APERTURE_MEMORY_MB`, `APERTURE_WORKERS` and `APERTURE_DUCKDB_MB` still override them.

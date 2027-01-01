@@ -229,6 +229,8 @@ def respond(request: httpx.Request) -> httpx.Response:
     if host == "api.exchange.coinbase.com":
         if path.endswith("ticker"):
             return js({"price": "101.5", "bid": "101.4", "ask": "101.6", "volume": "1234", "time": iso})
+        if path == "/products/stats":
+            return js({f"{c}-USD": {"stats_24hour": {"open": "100", "high": "103", "low": "99", "last": last, "volume": "1234"}} for c, last in (("BTC", "101.5"), ("ETH", "50"))})
         if path.endswith("stats"):
             return js({"open": "100", "high": "103", "low": "99", "last": "101.5", "volume": "1234"})
         if path.endswith("book"):

@@ -8,10 +8,10 @@ Last run on Linux with Python 3.12 and Node 22.
 
 | Check | Result |
 |---|---|
-| Backend tests | 226 passed |
-| Interface unit tests | 15 passed |
+| Backend tests | 229 passed |
+| Interface unit tests | 21 passed |
 | Browser tests | 8 passed |
-| Browser edition | Every function runs on its own runtime with made-up data; 3 end-to-end tests passed in Chromium, here and in CI; live data checked by hand; the full S&P 500 copy completed without a failure |
+| Browser edition | Every function runs on its own runtime with made-up data; 7 end-to-end tests passed in Chromium; live data checked by hand; the full S&P 500 copy completed without a failure |
 | Lint, type check, build, generated docs | Clean |
 | Set-up from a fresh copy | Works, 15 to 21 s with fast internet; 29 s with neither Python nor Node.js present |
 | Connectors against real services | 23 working, 2 partly checked, 3 not confirmed, 4 need a key and were not tried. Details in `docs/DATA_SOURCES.md` |
@@ -44,7 +44,8 @@ CI passes on Linux, Windows and macOS with Python 3.11 and 3.13, including set-u
 | Quant tools, factors, events, regimes | Done | Daily data | – |
 | Model laboratory | Done | No LSTM or transformer, on purpose (decision 9). No automatic drift monitor | Drift report |
 | Portfolios, risk, optimiser, watchlists, alerts | Done | Manual positions. Alerts only while running | – |
-| Browser edition | Built, not yet published | Chromium only so far; closed sources in `docs/BROWSER_EDITION.md` | Publish, then try Firefox, Safari and a phone |
+| Browser edition | Published | Chromium only so far; closed sources in `docs/BROWSER_EDITION.md` | Try Firefox and Safari |
+| Light edition for phones and tablets | Done | Tested on an emulated iPhone and iPad in Chromium, not on real devices. No share prices or news | Try real devices |
 | Extensions and skills | Done | Not sandboxed | – |
 
 ## Known problems
@@ -60,5 +61,5 @@ CI passes on Linux, Windows and macOS with Python 3.11 and 3.13, including set-u
 1. With a contact set, run `AAPL INS`, `AAPL GUID`, `AAPL LANG` and `HOLD Berkshire Hathaway`, then update `docs/verification.json`.
 2. Do the same for `USUNEMP GP`, `WX` and `ATTN bitcoin` from an ordinary home connection.
 3. Use the interface by hand on Windows and macOS.
-4. Publish the browser edition, then check there the sources listed as not confirmed in `docs/BROWSER_EDITION.md`.
+4. Check on the published site the sources listed as not confirmed in `docs/BROWSER_EDITION.md`.
 5. Start the roadmap.

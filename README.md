@@ -34,6 +34,8 @@ If you already have Python 3.11 or newer, `python start.py` does the same.
 
 The same terminal can be published as a static web page, for example on GitHub Pages. The engine runs inside the page and your settings and data stay in that browser. Some sources refuse web pages, so it has less data than the installed version. [How to publish it, and what differs](docs/BROWSER_EDITION.md).
 
+Phones and tablets open a light version, which starts in seconds and needs little memory. Anyone can use it by adding `lite/` to the address.
+
 ## First five minutes
 
 Type into the line at the top of a panel and press Enter.
@@ -76,7 +78,7 @@ Type into the line at the top of a panel and press Enter.
 - **Safety copies are on the same disk.** They help with a damaged file, not with a lost or broken computer. Keep your own copy of the data folder.
 
 **The browser version**
-- **Clearing the browser's data erases everything,** and a browser may also clear it when space runs out. Download a backup from the *Browser data* menu.
+- **Clearing the browser's data erases everything,** and a browser may also clear it when space runs out. Download a backup from the *Browser data* menu, or from *More* in the light version.
 - **You trust whoever publishes the page,** because they can change it. Sites under the same `github.io` account can also read each other's stored data, including keys.
 - **It has been tested in Chromium only.** Safari, Firefox and phones may not work properly.
 

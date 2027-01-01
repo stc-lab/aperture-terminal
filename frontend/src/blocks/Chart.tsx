@@ -2,7 +2,7 @@ import {
   AreaSeries, CandlestickSeries, createChart, HistogramSeries, LineSeries, LineStyle, PriceScaleMode, type ISeriesApi, type SeriesType, type UTCTimestamp,
 } from 'lightweight-charts'
 import { useEffect, useRef, useState } from 'react'
-import { autoDigits, day, download, fixed, format } from '../format'
+import { autoDigits, day, download, fixed, format, stamp } from '../format'
 import type { Block } from '../types'
 import { color, DOWN, GRID, MUTED, SURFACE, UP } from './palette'
 
@@ -17,6 +17,7 @@ export function Chart({ block }: { block: Block }) {
   const chartRef = useRef<ReturnType<typeof createChart>>(null)
   const series = (block.series as Series[]).filter((s) => s.data.length)
   const names = series.filter((s) => s.kind !== 'candles').map((s) => s.name)
+  const when = block.intraday ? stamp : day
   const tone = (s: Series) => color(names.indexOf(s.name))
 
   useEffect(() => {
@@ -27,9 +28,10 @@ export function Chart({ block }: { block: Block }) {
       layout: { background: { color: SURFACE }, textColor: MUTED, fontFamily: "'IBM Plex Mono', monospace", fontSize: 10, attributionLogo: block.height >= 200 },
       grid: { vertLines: { color: GRID }, horzLines: { color: GRID } },
       rightPriceScale: { borderColor: GRID, mode: block.log ? PriceScaleMode.Logarithmic : PriceScaleMode.Normal, scaleMargins: { top: 0.12, bottom: 0.06 } },
-      timeScale: { borderColor: GRID, minBarSpacing: 0.02 },
+      timeScale: { borderColor: GRID, minBarSpacing: 0.02, timeVisible: !!block.intraday },
+      handleScroll: { vertTouchDrag: false }, // a finger moving up or down scrolls the page
       crosshair: { mode: 0, vertLine: { color: MUTED, labelBackgroundColor: '#2a333a' }, horzLine: { color: MUTED, labelBackgroundColor: '#2a333a' } },
-      localization: { priceFormatter: (x: number) => (Math.abs(x) >= 1e6 ? format(x, 'big') : fixed(x, autoDigits(x))), timeFormatter: (t: number) => day(t * 1000) },
+      localization: { priceFormatter: (x: number) => (Math.abs(x) >= 1e6 ? format(x, 'big') : fixed(x, autoDigits(x))), timeFormatter: (t: number) => when(t * 1000) },
     })
     chartRef.current = chart
     const made: ISeriesApi<SeriesType>[] = series.map((s) => {
@@ -66,10 +68,10 @@ export function Chart({ block }: { block: Block }) {
         <button className="tool" onClick={() => setAsTable(!asTable)}>{asTable ? 'Chart' : 'Table'}</button>
         {!asTable && <button className="tool" title="Save as PNG" onClick={shot}>PNG</button>}
       </header>
-      {asTable ? <SeriesTable series={series} /> : (
+      {asTable ? <SeriesTable series={series} when={when} /> : (
         <>
           <div className="legend">
-            <span className="muted">{at ? day(at.time * 1000) : `to ${day(Math.max(...series.map((s) => lastOf(s)[0])) * 1000)}`}</span>
+            <span className="muted">{at ? when(at.time * 1000) : `to ${when(Math.max(...series.map((s) => lastOf(s)[0])) * 1000)}`}</span>
             {series.map((s, i) => {
               const v = at ? at.values[i] : lastOf(s).slice(1)
               return (
@@ -87,13 +89,13 @@ export function Chart({ block }: { block: Block }) {
   )
 }
 
-function SeriesTable({ series }: { series: Series[] }) {
+function SeriesTable({ series, when }: { series: Series[]; when: (v: unknown) => string }) {
   const times = [...new Set(series.flatMap((s) => s.data.map((d) => d[0])))].sort((a, b) => b - a).slice(0, 250)
   const maps = series.map((s) => new Map(s.data.map((d) => [d[0], d[d.length - 1]])))
   return (
     <div className="scroll tall">
       <table><thead><tr><th>Date</th>{series.map((s, i) => <th key={i} className="num">{s.name}</th>)}</tr></thead>
-        <tbody>{times.map((t) => <tr key={t}><td>{day(t * 1000)}</td>{maps.map((m, i) => <td key={i} className="num">{format(m.get(t), 'num')}</td>)}</tr>)}</tbody>
+        <tbody>{times.map((t) => <tr key={t}><td>{when(t * 1000)}</td>{maps.map((m, i) => <td key={i} className="num">{format(m.get(t), 'num')}</td>)}</tr>)}</tbody>
       </table>
     </div>
   )
