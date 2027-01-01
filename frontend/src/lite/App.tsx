@@ -22,8 +22,8 @@ function useRoute(): [string, string, string] {
   return [TABS.some(([t]) => t === tab) ? tab : 'markets', decodeURIComponent(item), part]
 }
 const useFeed = () => useSyncExternalStore(watch, current)
-const WIDE = matchMedia('(min-width: 800px)')
-const useWide = () => useSyncExternalStore((f) => { WIDE.addEventListener('change', f); return () => WIDE.removeEventListener('change', f) }, () => WIDE.matches)
+const WIDE = matchMedia('(min-width: 800px)'), LARGE = matchMedia('(min-width: 1000px) and (min-height: 640px)') // two panels, three panels
+const useMedia = (m: MediaQueryList) => useSyncExternalStore((f) => { m.addEventListener('change', f); return () => m.removeEventListener('change', f) }, () => m.matches)
 
 /** Loads something, and says plainly when it cannot. */
 function useLoad<T>(key: string, job: () => Promise<T>) {
@@ -43,7 +43,7 @@ function State({ error, retry }: { error?: string; retry: () => void }) {
 
 export function App() {
   const [tab, item, part] = useRoute()
-  const wide = useWide()
+  const wide = useMedia(WIDE), large = useMedia(LARGE)
   const index = useLoad<Index>('index', () => view<Index>('index'))
   const [{ mine, problem }, setMine] = useState(load)
   const [notice, setNotice] = useState(problem)
@@ -59,27 +59,32 @@ export function App() {
   const props = { index, rows, mine, change, shown }
   const list = tab === 'markets' ? <Markets {...props} /> : tab === 'companies' ? <Companies {...props} /> : tab === 'economy' ? <Economy {...props} /> : tab === 'portfolio' ? <Portfolio {...props} /> : <More {...props} />
   const [code, title] = HEADS[tab]
+  const section = TABS.find(([t]) => t === tab)![1]
+  const shows = shown && ['markets', 'companies', 'economy'].includes(tab)
   return (
     <>
       <header className="chrome">
-        <span className="sheet glass" />
+        <div className="toolbar">
+          {item && !wide ? <a className="back" href={`#/${tab}`} aria-label={`Back to ${section}`}>‹ {code}</a> : <b>APERTURE</b>}
+          <span>{shown.replace('ECO.', '') || title}</span><span className="spacer" /><Status /><Clock />
+        </div>
         <CommandLine index={index.data} rowsVisible={!item || wide} />
-        <div className="keys" role="group" aria-label="Market sectors">{SECTORS.map(([key, group]) => <button key={key} onClick={() => jump(group)}>{key}</button>)}</div>
       </header>
-      <main className={['portfolio', 'more'].includes(tab) ? 'one' : 'two'}>
-        <section className="list" key={tab} inert={!!item && !wide} aria-label={TABS.find(([t]) => t === tab)![1]}>
-          <Strip code={code} title={title} level={item && !wide ? 2 : 1}><Status /></Strip>
+      <main className={tab === 'markets' ? 'desk' : shows ? 'two' : 'one'}>
+        <section className="list" key={tab} inert={!!item && !wide} aria-label={section}>
+          <Strip code={code} title={title} level={item && !wide ? 2 : 1}>{tab === 'markets' && <button data-n="97" onClick={() => jump('')}>97) Companies</button>}</Strip>
           {notice && <p className="notice" role="alert">{notice}</p>}
           {old > 2 && <p className="notice">Daily figures were last updated {old} days ago. Crypto prices are live.</p>}
           {list}
         </section>
-        {shown && ['markets', 'companies', 'economy'].includes(tab) && (
+        {shows && (
           <section className="detail" key={tab + shown} aria-label={shown}>
             {tab === 'economy' ? <Page name={shown} /> : tab === 'companies' ? <CompanyPage c={index.data?.companies.find((c) => c.symbol === shown)} symbol={shown} part={part === 'DVD' ? 'DVD' : 'FA'} ready={!!index.data} /> : Object.hasOwn(COINS, shown) ? <Coin coin={shown} {...props} /> : <Series row={rows[shown]} symbol={shown} {...props} />}
           </section>
         )}
+        {tab === 'markets' && large && <section className="extra" aria-label="US yield curve"><Page name="CRV" /></section>}
       </main>
-      <nav className="dock glass" aria-label="Sections">{TABS.map(([t, name]) => <a key={t} href={`#/${t}`} aria-current={t === tab ? 'page' : undefined}><Icon name={t} />{name}</a>)}</nav>
+      <nav className="sections" aria-label="Sections">{TABS.map(([t, name]) => <a key={t} href={`#/${t}`} aria-current={t === tab ? 'page' : undefined}><b>{HEADS[t][0]}</b>{name}</a>)}</nav>
     </>
   )
 }
@@ -89,7 +94,7 @@ const SECTORS = [['CRYPTO', 'Crypto'], ['CRNCY', 'Currencies'], ['CMDTY', 'Commo
 /** Shows one sector of the market monitor. Shares have their own screen. */
 function jump(group: string) {
   location.hash = group ? '#/markets' : '#/companies'
-  if (group) setTimeout(() => document.querySelector(`[data-group="${group}"]`)?.scrollIntoView({ behavior: 'smooth' }), 60)
+  if (group) setTimeout(() => document.querySelector(`[data-group="${group}"]`)?.scrollIntoView(), 60)
 }
 
 function CommandLine({ index, rowsVisible }: { index?: Index; rowsVisible: boolean }) {
@@ -98,18 +103,20 @@ function CommandLine({ index, rowsVisible }: { index?: Index; rowsVisible: boole
   const [open, setOpen] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   const all = useMemo(() => directory(index), [index])
-  const row = rowsVisible && /^\d{1,3}$/.test(text.trim()) ? document.querySelectorAll<HTMLAnchorElement>('.list a.row')[Number(text) - 1] : undefined // the numbers printed beside the rows
-  const found = row ? [{ text: text.trim(), detail: row.getAttribute('aria-label') ?? '', tag: 'Row', to: row.hash.slice(2) }] : suggest(text, all)
+  const typed = /^\d{1,3}$/.test(text.trim()) ? text.trim() : ''
+  // Numbers printed on the screen: first those of the title bar, then those beside the rows.
+  const target = typed ? document.querySelector<HTMLElement>(`.detail [data-n="${typed}"], .list:not([inert]) [data-n="${typed}"]`) ?? (rowsVisible ? document.querySelectorAll<HTMLElement>('.list a.row')[Number(typed) - 1] : undefined) : undefined
+  const found = target ? [{ text: typed, detail: target.getAttribute('aria-label') ?? target.textContent!.replace(/^\d+\) /, ''), tag: 'Number', to: '' }] : suggest(text, all)
   const go = (e = found[Math.max(pick, 0)]) => {
     if (!e) return text.trim() ? setOpen(true) : input.current!.focus()
-    location.hash = `#/${e.to}`
+    if (target) target.click()
+    else location.hash = `#/${e.to}`
     setText(''); setPick(-1); setOpen(false)
     input.current!.blur()
   }
   return (
     <form className="cmd" onSubmit={(e) => { e.preventDefault(); go() }}>
-      <svg viewBox="0 0 32 32" width="22" height="22" aria-hidden><path d="M16 5a11 11 0 1 0 11 11" fill="none" stroke="currentColor" strokeWidth="4" /><circle cx="16" cy="16" r="4.5" fill="currentColor" /></svg>
-      <input ref={input} value={text} aria-label="Command line" role="combobox" aria-expanded={open && !!text.trim()} aria-controls="matches" aria-activedescendant={pick >= 0 ? `match-${pick}` : undefined} placeholder="Security or function" enterKeyHint="go" autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false}
+      <input ref={input} value={text} aria-label="Command line" role="combobox" aria-expanded={open && !!text.trim()} aria-controls="matches" aria-activedescendant={pick >= 0 ? `match-${pick}` : undefined} placeholder="Enter a security or function" enterKeyHint="go" autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false}
         onChange={(e) => { setText(e.target.value); setPick(-1); setOpen(true) }} onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 150)}
         onKeyDown={(e) => {
           if (e.key === 'Escape') { setText(''); setPick(-1) }
@@ -117,7 +124,7 @@ function CommandLine({ index, rowsVisible }: { index?: Index; rowsVisible: boole
         }} />
       <button className="go">GO</button>
       {open && text.trim() && (
-        <ul className="suggest glass" id="matches" role="listbox">
+        <ul className="suggest" id="matches" role="listbox">
           {found.map((e, i) => <li key={e.tag + e.text} id={`match-${i}`} role="option" aria-selected={i === Math.max(pick, 0)} onMouseDown={(ev) => { ev.preventDefault(); go(e) }}><b>{e.text}</b><span>{e.detail}</span><i>{e.tag}</i></li>)}
           {!found.length && <li role="option" aria-selected={false} className="muted">Nothing matches “{text.trim()}”.</li>}
         </ul>
@@ -126,10 +133,15 @@ function CommandLine({ index, rowsVisible }: { index?: Index; rowsVisible: boole
   )
 }
 
-/** The red title line of every screen: function code, title, and what belongs to it. */
-function Strip({ code, title, back, level = 1, children }: { code: string; title: string; back?: string; level?: 1 | 2; children?: ReactNode }) {
+/** The red bar of every screen: its function code, numbered actions, and the title at the right. */
+function Strip({ code, title, level = 1, children }: { code: string; title: string; level?: 1 | 2; children?: ReactNode }) {
   const H = level === 1 ? 'h1' : 'h2'
-  return <div className="strip">{back && <a className="back" href={`#/${back}`} aria-label={`Back to ${TABS.find(([t]) => t === back)![1]}`}>‹</a>}<b>{code}</b><H>{title}</H><span className="spacer" />{children}</div>
+  return <div className="strip"><b>{code}</b>{children}<span className="spacer" /><H>{title}</H></div>
+}
+function Clock() {
+  const [now, set] = useState(() => new Date())
+  useEffect(() => { const t = setInterval(() => set(new Date()), 1000); return () => clearInterval(t) }, [])
+  return <time title="Coordinated Universal Time">{now.toISOString().slice(11, 19)}</time>
 }
 
 function Status() {
@@ -137,12 +149,6 @@ function Status() {
   const text = { loading: 'Connecting', live: 'Live', delayed: 'Connecting', paused: 'Paused', failed: 'No live prices' }[state]
   return <span className={`stream ${state === 'live' ? 'streaming' : state === 'failed' ? 'offline' : 'connecting'}`} title="Crypto prices from Coinbase"><i />{text}</span>
 }
-const SHAPES: Record<string, string> = {
-  markets: 'M3 17l6-6 4 4 8-9', portfolio: 'M12 3a9 9 0 1 0 9 9h-9z M16 3.5A9 9 0 0 1 20.5 8H16z', companies: 'M5 21V4h9v17 M14 9h5v12 M3 21h18 M8 8h3 M8 12h3 M8 16h3',
-  economy: 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z M3 12h18 M12 3c5 5 5 13 0 18 M12 3c-5 5-5 13 0 18', more: 'M5 12h.01 M12 12h.01 M19 12h.01',
-}
-const Icon = ({ name }: { name: string }) => <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth={name === 'more' ? 3.5 : 1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={SHAPES[name]} /></svg>
-
 type Props = { index: ReturnType<typeof useLoad<Index>>; rows: Record<string, Row>; mine: Mine; change: (m: Mine) => void; shown: string }
 
 type Line = { to: string; on: boolean; title: string; sub: string; spark?: number[]; value?: string; net?: string; side?: string; tone?: string; live?: boolean }
@@ -150,7 +156,7 @@ function Item({ to, on, title, sub, spark, value, net, side, tone, live }: Line)
   return (
     <a className="row" href={`#/${to}`} aria-current={on ? 'true' : undefined} aria-label={[title, sub, value, side].filter(Boolean).join(' ')}>
       <span className="who"><b>{title}</b> <small>{sub}</small></span>
-      {spark && <Spark data={spark} width={56} height={20} />}
+      {spark && <Spark data={spark} width={52} height={16} />}
       {value !== undefined && <span className="last"><span key={live ? value : ''} className={live ? 'flash' : ''}>{value}</span></span>}
       {net !== undefined && <span className={`net ${tone}`}>{net}</span>}
       {side !== undefined && <span className={`side ${tone ?? ''}`}>{side}</span>}
@@ -158,7 +164,7 @@ function Item({ to, on, title, sub, spark, value, net, side, tone, live }: Line)
   )
 }
 const Group = ({ title, id, heads = [], children }: { title: string; id?: string; heads?: string[]; children: ReactNode }) => <section className="group" data-group={id}><h2><span>{title}</span>{heads.map((h, i) => <i key={h} className={['last', 'net', 'side'][heads.length === 2 && i ? 2 : i]}>{h}</i>)}</h2>{children}</section>
-const PRICES = ['Last', 'Net', '%Chg']
+const PRICES = ['Last', 'Net Chg', '%Chg']
 
 /** Rates and indices on a scale move in points, prices in percent. */
 const move = (r: Row) => (r.pct !== null ? format(r.pct, 'chgpct') : r.chg !== null ? format(r.chg, 'chg') : '–')
@@ -171,6 +177,7 @@ function Markets({ index, rows, mine, shown }: Props) {
   const starred = mine.watch.filter((s) => prices[s] || rows[s])
   return (
     <>
+      <div className="keys" role="group" aria-label="Market sectors">{SECTORS.map(([key, group]) => <button key={key} onClick={() => jump(group)}>{key}</button>)}</div>
       {starred.length > 0 && <Group title="Watchlist" heads={PRICES}>{starred.map((s) => (prices[s] ? coin(s) : line(rows[s])))}</Group>}
       {coins.length > 0 ? <Group title="Crypto, 24 hours" id="Crypto" heads={PRICES}>{coins.map(coin)}</Group> : <p className="state muted">{state === 'failed' ? 'Coinbase cannot be reached, so there are no crypto prices. Trying again.' : 'Loading crypto prices'}</p>}
       {index.data?.board.map((g) => <Group key={g.title} title={g.title!} id={g.title} heads={PRICES}>{(g.rows as Row[]).map(line)}</Group>)}
@@ -179,9 +186,9 @@ function Markets({ index, rows, mine, shown }: Props) {
   )
 }
 
-const Star = ({ id, mine, change }: { id: string } & Pick<Props, 'mine' | 'change'>) => {
+const Watch = ({ id, mine, change }: { id: string } & Pick<Props, 'mine' | 'change'>) => {
   const on = mine.watch.includes(id)
-  return <button className="star" aria-pressed={on} aria-label={on ? `Remove ${id} from the watchlist` : `Add ${id} to the watchlist`} onClick={() => change({ ...mine, watch: on ? mine.watch.filter((w) => w !== id) : [...mine.watch, id] })}>{on ? '★' : '☆'}</button>
+  return <button data-n="95" aria-pressed={on} onClick={() => change({ ...mine, watch: on ? mine.watch.filter((w) => w !== id) : [...mine.watch, id] })}>95) {on ? 'Unwatch' : 'Watch'}</button>
 }
 function Chips<T extends string>({ all, value, set }: { all: readonly T[]; value: T; set: (v: T) => void }) {
   return <div className="chips" role="group" aria-label="Period">{all.map((r) => <button key={r} aria-pressed={r === value} onClick={() => set(r)}>{r}</button>)}</div>
@@ -191,26 +198,30 @@ const Draw = ({ blocks }: { blocks: Block[] }) => <Suspense fallback={<p classNa
 function Coin({ coin, mine, change }: { coin: string } & Props) {
   const p = useFeed().prices[coin]
   const [range, setRange] = useState<Range>('1M')
+  const [bars, setBars] = useState(false)
   const c = useLoad(`${coin} ${range}`, () => candles(coin, range))
   const pct = p?.open ? p.last / p.open - 1 : null
   // A chart is rebuilt when its block changes, so the block must not change with every price.
-  const blocks = useMemo<Block[]>(() => (c.data ? [{ type: 'chart', title: `${coin} in US dollars`, height: 300, intraday: RANGES[range][1] < 86400, series: [{ name: coin, kind: 'candles', data: c.data }] }] : []), [c.data]) // eslint-disable-line react-hooks/exhaustive-deps
+  const blocks = useMemo<Block[]>(() => (c.data ? [{ type: 'chart', title: `${coin} in US dollars`, height: 300, mountain: !bars, intraday: RANGES[range][1] < 86400, series: [{ name: coin, kind: 'candles', data: c.data }] }] : []), [c.data, bars]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
-      <Strip code="GP" title={COINS[coin]} back="markets"><Star id={coin} mine={mine} change={change} /></Strip>
-      {p && <Ticket id={`${coin} USD`} last={p.last} net={p.open ? p.last - p.open : null} side={`${format(pct, 'chgpct')} in 24 hours`} facts={[['At', stamp(p.at).slice(-9)], ['Vol', format(p.volume, 'big')], ['Op', format(p.open, 'num')], ['Hi', format(p.high, 'num')], ['Lo', format(p.low, 'num')]]} />}
+      {p && <Ticket name={COINS[coin]} id={`${coin} USD`} last={p.last} net={p.open ? p.last - p.open : null} side={`${format(pct, 'chgpct')} in 24 hours`} facts={[['At', stamp(p.at).slice(-9)], ['Vol', format(p.volume, 'big')], ['Op', format(p.open, 'num')], ['Hi', format(p.high, 'num')], ['Lo', format(p.low, 'num')]]} />}
+      <Strip code="GP" title={bars ? 'Candle Chart' : 'Line Chart'} level={2}>
+        <Watch id={coin} mine={mine} change={change} />
+        <button data-n="96" onClick={() => setBars(!bars)}>96) {bars ? 'Line' : 'Candles'}</button>
+      </Strip>
       <Chips all={Object.keys(RANGES) as Range[]} value={range} set={setRange} />
       {c.data ? (c.data.length ? <Draw blocks={blocks} /> : <p className="state muted">Coinbase has no prices for this period.</p>) : <div className="hold"><State error={c.error} retry={c.retry} /></div>}
       <p className="source">Coinbase Exchange, read directly by your device{p && `, ${stamp(p.at)}`}. One exchange’s own prices and volume, for personal use.</p>
-      <a className="button" href="#/portfolio">Add to portfolio</a>
     </>
   )
 }
 /** The security line: code, price, change, then the smaller facts. */
-function Ticket({ id, last, net, side, facts }: { id: string; last: number; net: number | null; side: string; facts: [string, string][] }) {
+function Ticket({ id, name, last, net, side, facts }: { id: string; name: string; last: number; net: number | null; side: string; facts: [string, string][] }) {
   return (
     <div className="ticket">
-      <p><b>{id}</b> <strong>{format(last, 'num')}</strong> <span className={direction(net)}>{net ? (net > 0 ? '▲' : '▼') : ''} {format(net, 'chg')} <span>{side}</span></span></p>
+      <h1>{name}</h1>
+      <p><b>{id}</b> <strong className={direction(net)}>{net ? (net > 0 ? '↑' : '↓') : ''}{format(last, 'num')}</strong> <span className={direction(net)}>{format(net, 'chg')} {side}</span></p>
       <dl>{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
     </div>
   )
@@ -220,12 +231,12 @@ const SPANS = { '3M': 92, '1Y': 366, '5Y': 1900 }
 function Series({ symbol, row, index, mine, change }: { symbol: string; row?: Row } & Props) {
   const v = useLoad(`GP.${symbol}`, () => view(`GP.${symbol}`))
   const [span, setSpan] = useState<keyof typeof SPANS>('1Y')
-  const blocks = useMemo(() => v.data?.blocks.map((b) => (b.type === 'chart' ? within(b, SPANS[span]) : b)), [v.data, span])
-  if (!row) return index.data ? <><Strip code="GP" title={symbol} back="markets" /><p className="state muted">{symbol} is not in the last nightly update.</p></> : <State error={index.error} retry={index.retry} />
+  const blocks = useMemo(() => v.data?.blocks.map((b) => (b.type === 'chart' ? { ...within(b, SPANS[span]), title: `${symbol}, daily`, height: 300, mountain: true } : b)), [v.data, span])
+  if (!row) return index.data ? <><Strip code="GP" title={symbol} /><p className="state muted">{symbol} is not in the last nightly update.</p></> : <State error={index.error} retry={index.retry} />
   return (
     <>
-      <Strip code="GP" title={row.name} back="markets"><Star id={symbol} mine={mine} change={change} /></Strip>
-      <Ticket id={symbol} last={row.last} net={row.chg} side={row.pct !== null ? format(row.pct, 'chgpct') : 'points'} facts={[['On', day(row.date)], ['1W', format(row.w, 'chgpct')], ['1M', format(row.m, 'chgpct')], ['YTD', format(row.ytd, 'chgpct')], ['Unit', row.unit]]} />
+      <Ticket name={row.name} id={symbol} last={row.last} net={row.chg} side={row.pct !== null ? format(row.pct, 'chgpct') : 'points'} facts={[['On', day(row.date)], ['1W', format(row.w, 'chgpct')], ['1M', format(row.m, 'chgpct')], ['YTD', format(row.ytd, 'chgpct')], ['Unit', row.unit]]} />
+      <Strip code="GP" title="Line Chart" level={2}><Watch id={symbol} mine={mine} change={change} /></Strip>
       <Chips all={Object.keys(SPANS) as (keyof typeof SPANS)[]} value={span} set={setSpan} />
       {blocks ? <Draw blocks={blocks} /> : <div className="hold"><State error={v.error} retry={v.retry} /></div>}
       {v.data && <Notes v={v.data} />}
@@ -248,7 +259,7 @@ function Notes({ v }: { v: ViewData }) {
 function Page({ name }: { name: string }) {
   const v = useLoad(name, () => view(name))
   const title = name.startsWith('ECO.') ? country(name.slice(4)) : PAGES[name]?.[0] ?? name
-  return <><Strip code={name.split('.')[0]} title={title} back="economy" />{v.data ? <><Draw blocks={v.data.blocks} /><Notes v={v.data} /></> : <State error={v.error} retry={v.retry} />}</>
+  return <><Strip code={name.split('.')[0]} title={title} />{v.data ? <><Draw blocks={v.data.blocks} /><Notes v={v.data} /></> : <State error={v.error} retry={v.retry} />}</>
 }
 function Economy({ index, shown }: Props) {
   if (!index.data) return <State error={index.error} retry={index.retry} />
@@ -289,12 +300,14 @@ function CompanyPage({ c, symbol, part, ready }: { c?: Company; symbol: string; 
   const name = `${part}.${symbol}`
   const v = useLoad(name, () => view(name))
   const blocks = useMemo(() => v.data?.blocks.map(newestFirst), [v.data])
-  if (!c && ready) return <><Strip code={part} title={symbol} back="companies" /><p className="state muted">{symbol} is not in the last nightly update.</p></>
+  if (!c && ready) return <><Strip code={part} title={symbol} /><p className="state muted">{symbol} is not in the last nightly update.</p></>
   return (
     <>
-      <Strip code={part} title={c?.name ?? symbol} back="companies" />
-      <p className="sector"><b>{symbol} US</b> {c?.sector}</p>
-      <nav className="chips" aria-label="Pages">{([['FA', 'Accounts'], ['DVD', 'Dividends']] as const).map(([k, n]) => <a key={k} href={`#/companies/${encodeURIComponent(symbol)}/${k}`} aria-current={k === part ? 'page' : undefined}>{n}</a>)}</nav>
+      <div className="ticket"><h1>{c?.name ?? symbol}</h1><p><b>{symbol} US</b> <span>{c?.sector}</span></p>
+        {c && <dl>{([['Rev', c.revenue, 'big'], ['Growth', c.growth, 'chgpct'], ['Op mgn', c.margin, 'pct'], ['ROIC', c.roic, 'pct'], ['F-score', c.fscore, 'int']] as const).map(([k, x, f]) => <div key={k}><dt>{k}</dt><dd>{format(x, f)}</dd></div>)}</dl>}</div>
+      <Strip code={part} title={part === 'FA' ? 'Financial Analysis' : 'Dividends'} level={2}>
+        {([['FA', '91', 'Accounts'], ['DVD', '92', 'Dividends']] as const).map(([k, n, name]) => <a key={k} data-n={n} href={`#/companies/${encodeURIComponent(symbol)}/${k}`} aria-current={k === part ? 'page' : undefined}>{n}) {name}</a>)}
+      </Strip>
       {blocks ? <><Draw blocks={blocks} /><Notes v={v.data!} /></> : <State error={v.error} retry={v.retry} />}
       <p className="source">From the company’s filings with the US Securities and Exchange Commission. There are no share prices here, because no free source allows them to be republished.</p>
     </>
@@ -310,26 +323,29 @@ function Portfolio({ rows, mine, change }: Props) {
   const read = (s: string) => Number(s.trim().replace(/,(?=\d{3}(\D|$))/g, '').replace(',', '.'))
   const n = read(qty), paid = cost.trim() && !CASH.includes(asset) ? read(cost) : null
   const good = qty.trim() !== '' && Number.isFinite(n) && n > 0 && (paid === null || (Number.isFinite(paid) && paid >= 0))
-  const cash = (v: number | null, f: string) => (v === null ? '–' : `${format(v, f)} ${mine.currency}`)
   return (
     <div className="column">
       <div className="ticket total">
         <label>Values in <select value={mine.currency} onChange={(e) => change({ ...mine, currency: e.target.value })}>{CASH.map((c) => <option key={c}>{c}</option>)}</select></label>
-        {lines.length > 0 && <><p><b>TOTAL</b> <strong>{total === null ? '–' : format(total, 'num2')}</strong> <span>{mine.currency}</span></p>
-          <p><span className={direction(today)}>{cash(today, 'chg2')}</span> <span className="muted">in 24 hours</span></p>{profit !== null && <p><span className={direction(profit)}>{cash(profit, 'chg2')}</span> <span className="muted">since you bought</span></p>}</>}
+        <p><b>Total Mkt Val</b> <strong>{lines.length ? format(total, 'num2') : '–'}</strong> </p>
+        <dl><div><dt>24h P&amp;L</dt><dd className={direction(today)}>{format(today, 'chg2')}</dd></div><div><dt>Total P&amp;L</dt><dd className={direction(profit)}>{format(profit, 'chg2')}</dd></div><div><dt>Positions</dt><dd>{lines.length}</dd></div></dl>
       </div>
       {unpriced.length > 0 && <p className="notice">No price right now for {unpriced.join(', ')}, so the total leaves it out.</p>}
-      {lines.map((l, i) => (
-        <div className="holding" key={i}>
-          <span className="who"><b>{l.asset}</b><small>{format(l.qty, 'text')}{l.cost !== null && ` at ${format(l.cost, 'num')} USD`}</small></span>
-          <span className="what"><b>{l.value === null ? 'No price' : format(l.value, 'num2')}</b><small>{total && l.value !== null ? `${format(l.value / total, 'pct1')} of total` : ''} {l.profit !== null && <span className={direction(l.profit)}>{format(l.profit, 'chg2')}</span>}</small></span>
-          <button className="star" aria-label={`Remove ${l.asset}`} onClick={() => confirm(`Remove ${format(l.qty, 'text')} ${l.asset} from your portfolio?`) && change({ ...mine, holdings: mine.holdings.filter((_, k) => k !== i) })}>×</button>
-        </div>))}
+      <div className="scroll positions"><table>
+        <thead><tr><th>Security</th><th className="num">Position</th><th className="num px">Px {mine.currency}</th><th className="num">Mkt Val</th><th className="num">P&amp;L</th><th className="num">% Wgt</th><th><span className="sr">Remove</span></th></tr></thead>
+        <tbody>{lines.map((l, i) => (
+          <tr key={i} title={l.cost === null ? undefined : `Bought at ${format(l.cost, 'num')} USD`}>
+            <td>{l.asset}</td><td className="num">{format(l.qty, 'text')}</td><td className="num px">{format(l.price, 'num')}</td><td className="num">{l.value === null ? 'No price' : format(l.value, 'num2')}</td>
+            <td className={`num ${direction(l.profit)}`}>{format(l.profit, 'chg2')}</td><td className="num">{total && l.value !== null ? format((l.value / total) * 100, 'num1') : '–'}</td>
+            <td><button aria-label={`Remove ${l.asset}`} onClick={() => confirm(`Remove ${format(l.qty, 'text')} ${l.asset} from your portfolio?`) && change({ ...mine, holdings: mine.holdings.filter((_, k) => k !== i) })}>×</button></td>
+          </tr>))}
+          {!lines.length && <tr><td colSpan={7} className="muted">No positions yet. Add one below.</td></tr>}</tbody>
+      </table></div>
       <form className="form" onSubmit={(e) => { e.preventDefault(); if (good) { change({ ...mine, holdings: [...mine.holdings, { asset, qty: n, cost: paid }] }); setQty(''); setCost('') } }}>
-        <h2>Add a holding</h2>
-        <label>What<select value={asset} onChange={(e) => setAsset(e.target.value)}><optgroup label="Crypto">{Object.keys(COINS).filter((c) => prices[c]).map((c) => <option key={c} value={c}>{c} {COINS[c]}</option>)}</optgroup><optgroup label="Cash">{CASH.map((c) => <option key={c}>{c}</option>)}</optgroup></select></label>
+        <h2>Add Position</h2>
+        <label>Security<select value={asset} onChange={(e) => setAsset(e.target.value)}><optgroup label="Crypto">{Object.keys(COINS).filter((c) => prices[c]).map((c) => <option key={c} value={c}>{c} {COINS[c]}</option>)}</optgroup><optgroup label="Cash">{CASH.map((c) => <option key={c}>{c}</option>)}</optgroup></select></label>
         <label>Amount<input inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} placeholder="0.5" /></label>
-        {!CASH.includes(asset) && <label>Price paid for one, in USD (optional)<input inputMode="decimal" value={cost} onChange={(e) => setCost(e.target.value)} /></label>}
+        {!CASH.includes(asset) && <label>Price paid, USD (optional)<input inputMode="decimal" value={cost} onChange={(e) => setCost(e.target.value)} /></label>}
         <button className="button main" disabled={!good}>Add</button>
       </form>
       <p className="source">Your holdings stay in this browser. Crypto is valued at Coinbase’s latest price, and currencies at the last daily rate. This is information, not financial advice.</p>

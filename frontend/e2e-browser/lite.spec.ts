@@ -34,7 +34,7 @@ const fits = async (page: Page) => expect(await page.evaluate(() => document.doc
 
 test('a phone gets the light edition, with every section and no engine', async ({ context }) => {
   const page = await open(context)
-  await expect(page.locator('.strip')).toContainText('Live')
+  await expect(page.locator('.toolbar')).toContainText('Live')
   const btc = page.getByRole('link', { name: 'BTC Bitcoin' }).first()
   await expect(btc).toContainText('110.00')
   await expect(btc).toContainText('+10.00%')
@@ -44,6 +44,9 @@ test('a phone gets the light edition, with every section and no engine', async (
     await page.getByRole('button', { name: r, exact: true }).click()
     await expect(page.locator('.chart canvas').first()).toBeVisible()
   }
+  await command(page, '96') // a numbered action of the red bar
+  await expect(page.getByRole('heading', { name: 'Candle Chart' })).toBeVisible()
+  await expect(page.locator('.chart canvas').first()).toBeVisible()
   await fits(page)
   await page.getByRole('link', { name: 'Back to Markets' }).click()
   await command(page, 'volatility')
@@ -77,7 +80,7 @@ test('holdings survive a visit, a backup and a restore', async ({ context }) => 
   await page.getByLabel(/Price paid/).fill('100')
   await page.getByRole('button', { name: 'Add' }).click()
   await expect(page.locator('.total')).toContainText('110,055.00')
-  await expect(page.locator('.total')).toContainText('+10,005.00 USD since you bought')
+  await expect(page.locator('.total')).toContainText('Total P&L+10,005.00')
   await page.close()
 
   page = await open(context)
@@ -89,7 +92,7 @@ test('holdings survive a visit, a backup and a restore', async ({ context }) => 
   page.on('dialog', (d) => void d.accept())
   await page.getByRole('button', { name: 'Erase my data' }).click()
   await tab(page, 'Portfolio')
-  await expect(page.locator('.holding')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /^Remove/ })).toHaveCount(0)
   await tab(page, 'More')
   await page.getByLabel('Backup file').setInputFiles({ name: 'broken.json', mimeType: 'application/json', buffer: Buffer.from('{}') })
   await page.getByLabel('Backup file').setInputFiles({ name: 'b.json', mimeType: 'application/json', buffer: backup })

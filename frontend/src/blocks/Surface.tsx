@@ -52,7 +52,7 @@ export function Surface({ block }: { block: Block }) {
       g.stroke()
     }
     g.fillStyle = MUTED
-    g.font = "11px 'IBM Plex Mono', monospace"
+    g.font = "12px 'IBM Plex Sans Condensed', sans-serif"
     const label = (i: number, j: number, t: string) => { const p = project(i, j, lo); g.fillText(t, Math.max(4, Math.min(width - 70, p.x)), Math.min(H - 4, p.y + 14)) }
     label(0, 0, block.x[0])
     label(nx - 1, 0, block.x[nx - 1])

@@ -15,7 +15,7 @@ Format: [Keep a Changelog](https://keepachangelog.com). Versions follow [Semanti
 - A busy port is avoided, a second start opens the running terminal, and a broken or moved environment is rebuilt.
 
 ### Changed
-- New look in every edition: amber on black, red title strips, yellow market keys and a green GO key, with glass only on the controls that float above the data. It turns solid when the device asks for less transparency.
+- New look in every edition, built on the conventions of professional market terminals: black, flat and square, one narrow typeface, amber labels with white values, filled amber entry fields, a red bar of numbered actions, yellow market keys, a green GO key, and line charts with a last, high, average and low box. The light edition shows three panels on a large tablet.
 
 ### Fixed
 - The US yield curve failed from 1 January until the first trading day of the year.

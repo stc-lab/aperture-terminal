@@ -67,7 +67,7 @@ Every visitor has a separate terminal. Portfolios, notes, alerts, keys and layou
 | Live | Crypto prices and charts, read from Coinbase by the visitor's device. The stream stops while the page is hidden |
 | Nightly | Currencies, commodities, indices, rates, US economy, yield curve, auctions, futures positioning, 22 countries, and the accounts and dividends of S&P 500 members |
 | Yours | A watchlist, and a portfolio of crypto and cash, in this browser's local storage. Backups are separate from the full edition's |
-| Command line | A security (`BTC`, `AAPL`), a page of it (`AAPL DVD`), a function (`MKT`, `PORT`, `EQS`, `ECO`, `CRV`, `MMKT`, `AUCT`, `COT`, `HELP`), or the number beside a row |
+| Command line | A security (`BTC`, `AAPL`), a page of it (`AAPL DVD`), a function (`MKT`, `PORT`, `EQS`, `ECO`, `CRV`, `MMKT`, `AUCT`, `COT`, `HELP`), or any number shown on the screen: beside a row, or in the red bar |
 | Not there | The other functions, models, options, news, alerts, notes, and share prices, which no free source allows to be republished |
 
 `aperture/browser/lite.py` runs the ordinary functions during the nightly build and saves their results. Its network layer refuses every provider whose declared `redistribution` is not `public-domain`, `open` or `attribution`. To add a page, add its function to `PAGES` there, and its title to `PAGES` in `frontend/src/lite/App.tsx`.
