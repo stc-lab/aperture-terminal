@@ -8,8 +8,8 @@ Last run on Linux with Python 3.12 and Node 22.
 
 | Check | Result |
 |---|---|
-| Backend tests | 229 passed |
-| Interface unit tests | 22 passed |
+| Backend tests | 233 passed |
+| Interface unit tests | 33 passed |
 | Browser tests | 8 passed |
 | Browser edition | Every function runs on its own runtime with made-up data; 7 end-to-end tests passed in Chromium; live data checked by hand; the full S&P 500 copy completed without a failure |
 | Lint, type check, build, generated docs | Clean |

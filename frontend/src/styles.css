@@ -128,3 +128,14 @@ body { font-variant-numeric: tabular-nums; }
 .headline { color: var(--soft); font-weight: 400; } .headline:hover { color: #fff; } .badge { border-radius: 0; } .tip { background: #262626; border-color: #8a8a8a; }
 .summary { position: absolute; z-index: 3; margin: 8px; padding: 2px 7px; background: #000000d9; border: 1px solid #6b6b6b; font-size: 12.5px; pointer-events: none; } .summary div { display: flex; justify-content: space-between; gap: 14px; } .summary i { display: inline-block; width: 8px; height: 8px; margin-right: 5px; } .summary dt { color: #ddd; } .summary dd { color: #fff; }
 .chart { position: relative; }
+
+.caption { padding: 3px 8px 5px; font-size: 12px; color: var(--muted); } .caption b { color: #fff; }
+.tiles { position: relative; overflow: hidden; } .tiles > button { position: absolute; display: grid; place-content: center; justify-items: center; padding: 0; overflow: hidden; color: #fff; line-height: 1.1; border-radius: 0; transition: background 0.5s; } .tiles > button:hover, .tiles > button:focus-visible { outline: 2px solid #fff; outline-offset: -2px; z-index: 1; } .tiles > button b { font-weight: 600; }
+.tiles .head { position: absolute; padding: 0 4px; font-style: normal; font-size: 11.5px; line-height: 15px; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.worldmap svg { display: block; width: 100%; height: auto; } .worldmap path.open { cursor: pointer; }
+.flow text { font-size: 12px; } .flow .halo { paint-order: stroke; stroke: #000; stroke-width: 3px; stroke-linejoin: round; } .flow .halo text { stroke: inherit; paint-order: stroke; }
+.rank { padding: 2px 0 4px; } .rank button { display: grid; grid-template-columns: 92px 1fr 66px; align-items: center; gap: 8px; width: 100%; padding: 0 8px; height: 20px; color: #fff; text-align: left; opacity: 1; } .rank button:hover:not(:disabled) { background: var(--pick); } .rank span { color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .rank b { text-align: right; font-weight: 400; }
+.rank i { position: relative; height: 12px; background: linear-gradient(#5a5a5a, #5a5a5a) center / 1px 100% no-repeat; } .rank u { position: absolute; top: 0; bottom: 0; }
+.scroll .heat td { color: #fff; } .scroll .heat .link { color: var(--soft); }
+.chart { position: relative; } @media (max-width: 799px) { .summary { position: static; display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; margin: 0; padding: 4px 10px; border: 0; } }
+.rank.oneway i { background: none; }

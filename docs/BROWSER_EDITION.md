@@ -60,17 +60,18 @@ Every visitor has a separate terminal. Portfolios, notes, alerts, keys and layou
 
 ## Light edition
 
-`ADDRESS/lite/` is a separate small app for phones, tablets and anyone who prefers it. It has no engine in the page. In our tests the first screen needed about 0.6 MB and the page's own code used about 10 MB of memory. Phones and tablets are sent there; `ADDRESS/?full` opens the full terminal on them, and that choice is remembered.
+`ADDRESS/lite/` is a separate small app for phones, tablets and anyone who prefers it. It has no engine in the page. In our tests the first screen needed about 0.4 MB and the page's own code used about 10 MB of memory. Phones and tablets are sent there; `ADDRESS/?full` opens the full terminal on them, and that choice is remembered.
 
 | | |
 |---|---|
 | Live | Crypto prices and charts, read from Coinbase by the visitor's device. The stream stops while the page is hidden |
-| Nightly | Currencies, commodities, indices, rates, US economy, yield curve, auctions, futures positioning, 22 countries, and the accounts and dividends of S&P 500 members |
+| Nightly | Currencies, commodities, indices, rates, US economy, yield curve, auctions, futures positioning, world maps, 22 countries, and the accounts and dividends of S&P 500 members |
+| Worked out on the device | Comparison and correlation of up to five securities, moving averages, Bollinger bands, RSI, drawdown, volatility, and what today's portfolio would have done over the past year |
 | Yours | A watchlist, and a portfolio of crypto and cash, in this browser's local storage. Backups are separate from the full edition's |
-| Command line | A security (`BTC`, `AAPL`), a page of it (`AAPL DVD`), a function (`MKT`, `PORT`, `EQS`, `ECO`, `CRV`, `MMKT`, `AUCT`, `COT`, `HELP`), or any number shown on the screen: beside a row, or in the red bar |
+| Command line | A security (`BTC`, `AAPL`), a page of it (`AAPL DVD`), a function (`HOME`, `MKT`, `PORT`, `EQS`, `ECO`, `CRV`, `MMKT`, `AUCT`, `COT`, `WMAP`, `COMP BTC ETH`, `HELP`), or any number shown on the screen: beside a row, or in the red bar |
 | Not there | The other functions, models, options, news, alerts, notes, and share prices, which no free source allows to be republished |
 
-`aperture/browser/lite.py` runs the ordinary functions during the nightly build and saves their results. Its network layer refuses every provider whose declared `redistribution` is not `public-domain`, `open` or `attribution`. To add a page, add its function to `PAGES` there, and its title to `PAGES` in `frontend/src/lite/App.tsx`.
+`aperture/browser/lite.py` runs the ordinary functions during the nightly build and saves their results. Its network layer refuses every provider whose declared `redistribution` is not `public-domain`, `open` or `attribution`. To add a page, add its function to `PAGES` there, and its title to `PAGES` in `frontend/src/lite/parts.tsx`.
 
 ## How it works
 

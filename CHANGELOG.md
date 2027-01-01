@@ -5,6 +5,9 @@ Format: [Keep a Changelog](https://keepachangelog.com). Versions follow [Semanti
 ## [Unreleased]
 
 ### Added
+- Four diagram types: heat map tiles, world map, money flow and ranked bars. Every one has a table, printed values or both, and appears in reports as a table.
+- `OVER`, a market overview that now opens in the first workspace; `WMAP`, a world map of growth, inflation, unemployment, income, current account and ageing; a money-flow diagram and profit chart in `FA`; tiles in `EQS` and `PORT`.
+- Light edition: a Home page with a live crypto heat map, risk gauges, world map, movers, company map and yield curve; overview maps for companies and economies; comparison of up to five securities with correlation; moving averages, Bollinger bands, RSI and drawdown; and portfolio risk over the past year. All of it is worked out on the device.
 - Light edition for phones and tablets, at `lite/` on the published site: live crypto prices, currencies, commodities, rates, company accounts, economies, a watchlist and a portfolio, with no engine to load. Phones and tablets open it by themselves, and anyone can choose it.
 - Browser edition: the full terminal as a static web page, with data kept in the browser, backup, restore and erase. A workflow publishes it on GitHub Pages once Pages is switched on.
 - The program sets up its own environment: `start.bat`, `start.command` and `start.sh` need nothing installed, and fetch private copies of Python and Node.js when they are missing.
@@ -15,7 +18,7 @@ Format: [Keep a Changelog](https://keepachangelog.com). Versions follow [Semanti
 - A busy port is avoided, a second start opens the running terminal, and a broken or moved environment is rebuilt.
 
 ### Changed
-- New look in every edition, built on the conventions of professional market terminals: black, flat and square, one narrow typeface, amber labels with white values, filled amber entry fields, a red bar of numbered actions, yellow market keys, a green GO key, and line charts with a last, high, average and low box. The light edition shows three panels on a large tablet.
+- New look in every edition, built on the conventions of professional market terminals: black, flat and square, one narrow typeface, amber labels with white values, filled amber entry fields, a red bar of numbered actions, yellow market keys, a green GO key, and line charts with a last, high, average and low box. Several bar series in one chart now stand side by side. The light edition shows three panels on a large tablet.
 
 ### Fixed
 - The US yield curve failed from 1 January until the first trading day of the year.

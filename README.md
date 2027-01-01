@@ -2,7 +2,7 @@
 
 A free, local-first financial terminal. It covers crypto, equities, rates, currencies, commodities, options, macro and news from public sources, and adds sentiment indices, risk, quant tools and a model laboratory. Everything runs on your computer. There is no account, no subscription and no external AI service.
 
-![Overview workspace: main menu, watchlist, market monitor and a Bitcoin chart](docs/images/overview.png)
+![Overview workspace: main menu, watchlist, crypto heat map and a Bitcoin chart](docs/images/overview.png)
 
 > For research and learning. It is not investment advice, and it does not place trades. Please read the [risks](#risks-to-know-about) before you use it.
 

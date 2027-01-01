@@ -35,7 +35,14 @@ const fits = async (page: Page) => expect(await page.evaluate(() => document.doc
 test('a phone gets the light edition, with every section and no engine', async ({ context }) => {
   const page = await open(context)
   await expect(page.locator('.toolbar')).toContainText('Live')
-  const btc = page.getByRole('link', { name: 'BTC Bitcoin' }).first()
+  // Home: every picture draws, and a tile opens its security.
+  await expect(page.getByRole('img', { name: /Real GDP growth/ }).locator('path.open')).toHaveCount(3)
+  for (const title of ['Risk and Rates', 'Across Markets', 'US Yield Curve']) await expect(page.getByRole('heading', { name: title })).toBeVisible()
+  await fits(page)
+  await page.locator('.tiles').getByRole('button', { name: /^BTC Bitcoin/ }).click()
+  await expect(page.getByRole('heading', { name: 'Bitcoin' })).toBeVisible()
+  await tab(page, 'Markets')
+  const btc = page.locator('.list a.row').filter({ hasText: 'Bitcoin' }).first()
   await expect(btc).toContainText('110.00')
   await expect(btc).toContainText('+10.00%')
   await btc.click()
@@ -44,6 +51,8 @@ test('a phone gets the light edition, with every section and no engine', async (
     await page.getByRole('button', { name: r, exact: true }).click()
     await expect(page.locator('.chart canvas').first()).toBeVisible()
   }
+  for (const s of ['SMA 20', 'Bollinger', 'RSI', 'Drawdown']) await page.getByRole('button', { name: s, exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'RSI 14' })).toBeVisible()
   await command(page, '96') // a numbered action of the red bar
   await expect(page.getByRole('heading', { name: 'Candle Chart' })).toBeVisible()
   await expect(page.locator('.chart canvas').first()).toBeVisible()
@@ -55,9 +64,15 @@ test('a phone gets the light edition, with every section and no engine', async (
   await page.getByText('Sources').click()
   await expect(page.locator('details')).toContainText('PDDL')
 
+  await command(page, 'COMP BTC EURUSD')
+  await expect(page.getByRole('heading', { name: 'How closely they move together' })).toBeVisible()
+  await expect(page.getByRole('cell', { name: '1.00' })).toHaveCount(2)
+  await fits(page)
+
   await tab(page, 'Companies')
   await command(page, '1') // the number printed beside the first row
   await expect(page.getByRole('cell', { name: 'Revenue', exact: true }).first()).toBeVisible()
+  await expect(page.getByRole('heading', { name: /Where the money went/ })).toBeVisible()
   await command(page, 'WDGT DVD')
   await expect(page.getByRole('columnheader', { name: 'DPS' })).toBeVisible()
   await fits(page)
@@ -65,7 +80,7 @@ test('a phone gets the light edition, with every section and no engine', async (
   await command(page, 'crv')
   await expect(page.getByText('Par yields', { exact: true })).toBeVisible()
   await page.goBack()
-  await page.getByRole('link', { name: 'United Kingdom' }).click()
+  await page.locator('.list').getByRole('link', { name: 'United Kingdom' }).click()
   await expect(page.getByRole('cell', { name: 'Real GDP growth' })).toBeVisible()
 
   expect([...new Set(outside)]).toEqual(['api.exchange.coinbase.com'])
@@ -81,6 +96,7 @@ test('holdings survive a visit, a backup and a restore', async ({ context }) => 
   await page.getByRole('button', { name: 'Add' }).click()
   await expect(page.locator('.total')).toContainText('110,055.00')
   await expect(page.locator('.total')).toContainText('Total P&L+10,005.00')
+  await expect(page.getByRole('heading', { name: /holdings over the past year/ })).toBeVisible()
   await page.close()
 
   page = await open(context)
@@ -107,7 +123,7 @@ test('the full version stays available, and asks before loading', async ({ conte
   await expect(page.getByRole('button', { name: 'Start the full version anyway' })).toBeVisible()
   expect(site.filter((u) => u.includes('/engine/') && !u.endsWith('.json'))).toEqual([])
   await page.getByRole('link', { name: 'Open the light version' }).click()
-  await expect(page.getByRole('link', { name: 'BTC Bitcoin' }).first()).toBeVisible()
+  await expect(page.locator('.tiles').first()).toBeVisible()
 })
 
 test('says so when a file or a source is missing', async ({ context }) => {

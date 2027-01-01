@@ -8,8 +8,9 @@ import numpy as np
 import pandas as pd
 
 from ..core.errors import ApertureError
+from ..core.schemas import utcnow
 from ..providers.official import WB_INDICATORS
-from .base import Param, View, chart, col, function, heatmap, kv, line, plot, table, text
+from .base import Param, View, chart, col, function, heatmap, kv, line, plot, table, text, world_map
 from .markets import gather, snapshot
 
 ISO3 = {"US": "USA", "GB": "GBR", "UK": "GBR", "DE": "DEU", "FR": "FRA", "IT": "ITA", "ES": "ESP", "JP": "JPN", "CN": "CHN", "IN": "IND", "BR": "BRA", "CA": "CAN", "AU": "AUS", "MX": "MEX", "KR": "KOR", "ZA": "ZAF", "TR": "TUR", "SA": "SAU", "CH": "CHE", "NL": "NLD", "SE": "SWE", "NO": "NOR", "PL": "POL", "ID": "IDN", "AR": "ARG", "NG": "NGA"}
@@ -67,6 +68,34 @@ async def ecoc(ctx, indicator, countries) -> View:
     name, unit = WB_INDICATORS.get(indicator, (indicator, ""))
     last = [{"c": c, "v": df[c].dropna().iloc[-1], "y": df[c].dropna().index[-1], "spark": df[c].dropna().tolist()} for c in df if df[c].notna().any()]
     return View(f"{name} ({unit})").source(p.provenance(indicator, f"https://data.worldbank.org/indicator/{indicator}", df.index[-1])).add(chart([line(c, df[c]) for c in df], ""), table([col("c", "Country", link="ECO {c}"), col("v", "Latest", "big"), col("spark", "Since 1995", "spark"), col("y", "Year", "date")], sorted(last, key=lambda r: -r["v"])))
+
+
+# Indicator, what it is, colour range and whether the middle of the range is neutral. The range is fixed, so a colour means the same every year.
+WORLD = {
+    "growth": ("NY.GDP.MKTP.KD.ZG", -8, 8, True, "num1"), "inflation": ("FP.CPI.TOTL.ZG", 0, 15, False, "num1"), "unemployment": ("SL.UEM.TOTL.ZS", 0, 20, False, "num1"),
+    "ageing": ("SP.POP.65UP.TO.ZS", 0, 30, False, "num1"), "income": ("NY.GDP.PCAP.CD", 0, 80000, False, "num0"), "balance": ("BN.CAB.XOKA.GD.ZS", -10, 10, True, "num1")}
+# Countries drawn on the map: ISO codes of the Natural Earth outlines in frontend/src/blocks/world.json.
+DRAWN = set("AE AF AL AM AO AR AT AU AZ BA BD BE BF BG BI BJ BN BO BR BS BT BW BY BZ CA CD CF CG CH CI CL CM CN CO CR CU CY CZ DE DJ DK DO DZ EC EE EG EH ER ES ET FI FJ FK FR GA GB GE "
+            "GH GL GM GN GQ GR GT GW GY HN HR HT HU ID IE IL IN IQ IR IS IT JM JO JP KE KG KH KP KR KW KZ LA LB LK LR LS LT LU LV LY MA MD ME MG MK ML MM MN MR MW MX MY MZ NA NC NE NG "
+            "NI NL NO NP NZ OM PA PE PG PH PK PL PR PS PT PY QA RO RS RU RW SA SB SD SE SI SK SL SN SO SR SS SV SY SZ TD TF TG TH TJ TL TM TN TR TT TW TZ UA UG US UY UZ VE VN VU XK YE "
+            "ZA ZM ZW".split())
+
+
+@function("WMAP", "World Economic Map", "Macro", "One World Bank figure for every country, on a map", [Param("show", "choice", "growth", "Show", tuple(WORLD))], aliases=("WORLD",))
+async def wmap(ctx, show) -> View:
+    code, lo, hi, diverging, fmt = WORLD[show]
+    name, unit = WB_INDICATORS[code]
+    p = ctx.providers["worldbank"]
+    this = utcnow().year
+    df = await p.panel(code, ["all"], this - 6)
+    latest = {c: s for c in df if c in DRAWN and len(s := df[c].dropna())}
+    if not latest:
+        raise ApertureError(f"The World Bank has no recent figures for {name}")
+    rows = sorted(({"c": c, "v": float(s.iloc[-1]), "prev": float(s.iloc[-2]) if len(s) > 1 else None, "y": s.index[-1]} for c, s in latest.items()), key=lambda r: -r["v"])
+    return View("World Economic Map").source(p.provenance(code, f"https://data.worldbank.org/indicator/{code}", max(r["y"] for r in rows))).add(
+        world_map([{"c": r["c"], "v": r["v"], "y": r["y"]} for r in rows], f"{name}, {unit}", lo, hi, fmt, diverging, link="ECO {c}"),
+        table([col("c", "Country", "country", link="ECO {c}"), col("v", f"Latest, {unit}", fmt), col("prev", "Year before", fmt), col("y", "Year", "year")], rows, f"{len(rows)} countries, highest first")).warn(
+        "Annual figures. The latest year differs by country and is shown for each; figures older than six years are left out")
 
 
 @function("DBN", "Find Economic Data", "Macro", "Search about 100 statistical institutes through DBnomics", [Param("query", "str", "consumer price index", "Search", rest=True)], aliases=("ECOS",))

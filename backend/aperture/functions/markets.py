@@ -7,7 +7,7 @@ import asyncio
 import numpy as np
 
 from ..core.errors import ApertureError
-from ..core.schemas import AssetClass
+from ..core.schemas import AssetClass, utcnow
 from ..services.market import is_difference_series
 from .base import (
     CATEGORIES,
@@ -18,11 +18,14 @@ from .base import (
     col,
     function,
     heatmap,
+    kv,
     line,
     menu,
     points,
+    rank,
     table,
     text,
+    treemap,
 )
 
 GROUPS = {
@@ -71,10 +74,41 @@ async def home(ctx) -> View:
         first.setdefault(f.category, []).append(f)
     order = [c for c in CATEGORIES if c in first]
     items = [(f"HELP {c}", c, ", ".join(f.code for f in first[c][:9])) for c in order]
-    starts = [("MKT", "Global market monitor", "Rates, FX, commodities, volatility and crypto on one page"), ("BTC GP", "Chart a security", "Candles, studies and drawdown"), ("FNG CRYPTO", "Sentiment centre", "Transparent fear and greed scores"),
+    starts = [("OVER", "Market overview", "Heat map, movers and rates at a glance"), ("WMAP", "World economic map", "Growth, prices, jobs and age by country"), ("MKT", "Global market monitor", "Rates, FX, commodities, volatility and crypto on one page"), ("BTC GP", "Chart a security", "Candles, studies and drawdown"), ("FNG CRYPTO", "Sentiment centre", "Transparent fear and greed scores"),
               ("DIAG BTC", "Regime diagnostics", "Trend, volatility, liquidity and divergence checks"), ("AAPL FA", "Company financials", "Statements built from SEC filings"), ("BTC ML", "Model laboratory", "Walk-forward model competition"),
               ("DATA", "Data catalogue", "Every dataset with licence and freshness")]
     return View("Main Menu").add(menu(starts, "Common starting points"), menu(items, "Functions by area"), text("Type a security, a function, or a number, then press Enter. Ctrl+K focuses the command line. Alt+1 to Alt+4 switch panels. HELP <function> explains any screen."))
+
+
+@function("OVER", "Market Overview", "Markets", "One look at the day: crypto heat map, what moved across assets, and the yield curve", aliases=("DASH", "OVERVIEW"))
+async def over(ctx) -> View:
+    view = View("Market Overview", refresh=300)
+    coinbase = ctx.providers["coinbase"]
+
+    async def day():
+        try:
+            return await coinbase.day(ctx.app.instruments(AssetClass.CRYPTO))
+        except ApertureError as exc:
+            return f"Crypto: {exc}"
+
+    coins, (others, errs) = await asyncio.gather(day(), gather(ctx, ["BTC", "ETH", *GROUPS["FX"], *GROUPS["Commodities"], "VIX", "US2Y", "US10Y", "US30Y", "OFRFSI"]))
+    if isinstance(coins, str):
+        errs, coins = [coins, *errs], []
+    if coins:
+        view.add(treemap(coins, "Crypto, last 24 hours", "traded value, USD", "24h change", 0.06, link="{id} GP", height=250)).source(coinbase.provenance("24-hour statistics", "https://exchange.coinbase.com", utcnow()))
+    board = {h.inst.symbol: snapshot(h) for h in others}
+    facts = [(n, board[k]["last"], "num") for k, n in (("VIX", "VIX"), ("OFRFSI", "Financial stress"), ("US2Y", "US 2Y %"), ("US10Y", "US 10Y %"), ("US30Y", "US 30Y %")) if k in board]
+    if "US2Y" in board and "US10Y" in board:
+        facts.append(("2s10s", (board["US10Y"]["last"] - board["US2Y"]["last"]) * 100, "bp"))
+    if facts:
+        view.add(kv(facts, "Risk and rates", 3))
+    month = [(k, s["name"], s["m"]) for k, s in board.items() if s["m"] is not None]
+    if month:
+        view.add(rank([(k, k, m) for k, _, m in month], "One month", link="{id} GP"))
+    if not view.blocks:
+        raise ApertureError("No market data source is reachable. Check HLTH. " + "; ".join(errs[:2]))
+    return view.source(*(h.provenance for h in others)).warn(*errs, "Traded value is Coinbase's own, not the whole market" if coins else "").add(
+        menu([("MKT", "Every market", "Levels, changes and trends"), ("WMAP", "World economic map", "Growth, prices, jobs and age by country"), ("HMAP", "Performance heat map", "Returns from one day to three years")], "Next"))
 
 
 @function("MKT", "Global Market Monitor", "Markets", "Latest level, change and trend across every asset class", aliases=("WEI", "GLOBAL"))

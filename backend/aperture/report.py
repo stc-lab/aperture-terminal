@@ -28,7 +28,7 @@ def fmt(v, kind: str = "text") -> str:
         return "–"
     if isinstance(v, bool) or not isinstance(v, (int, float)):
         s = str(v)
-        return s[:10] if kind == "date" else s[:16].replace("T", " ") if kind == "datetime" else s
+        return s[:4] if kind == "year" else s[:10] if kind == "date" else s[:16].replace("T", " ") if kind == "datetime" else s
     if kind.startswith(("pct", "chgpct")):
         d = int(kind[-1]) if kind[-1].isdigit() else 2
         return f"{v * 100:{'+' if kind.startswith('chg') else ''},.{d}f}%"
@@ -90,7 +90,7 @@ def svg(series: list[dict], dates: bool, title: str) -> str:
 
 def _table(b: dict) -> str:
     cols = [c for c in b["columns"] if c["fmt"] != "bar" and c["label"]]
-    numeric = lambda c: "n" if c["fmt"] not in ("text", "badge", "date", "datetime") else ""  # noqa: E731
+    numeric = lambda c: "n" if c["fmt"] not in ("text", "badge", "date", "datetime", "year", "country") else ""  # noqa: E731
     head = "".join(f'<th class="{numeric(c)}">{escape(str(c["label"]))}</th>' for c in cols)
     body = "".join("<tr>" + "".join(f'<td class="{numeric(c)}">{escape(fmt(r.get(c["key"]), c["fmt"]))}</td>' for c in cols) + "</tr>" for r in b["rows"][:MAX_ROWS])
     more = f'<p class="note">First {MAX_ROWS} of {len(b["rows"])} rows.</p>' if len(b["rows"]) > MAX_ROWS else ""
@@ -124,6 +124,12 @@ def block(b: dict) -> str:
         return title + _table({"columns": cols, "rows": [{"_": y, **{str(i): v for i, v in enumerate(z)}} for y, z in zip(b["y"], b["z"], strict=True)]})
     if kind == "gauge":
         return title + f"<p>{escape(str(b.get('label', '')))} <strong>{escape(fmt(b.get('value'), 'num1'))}</strong></p>"
+    if kind in ("treemap", "map", "rank"):
+        names = {"treemap": ("label", "value"), "map": ("c", "v"), "rank": ("label", "v")}[kind]
+        size = [{"key": "size", "label": b["sizename"], "fmt": "big"}] if kind == "treemap" else []
+        return title + _table({"columns": [{"key": names[0], "label": "Name", "fmt": "text"}, *size, {"key": names[1], "label": b.get("valuename", "Value"), "fmt": b["fmt"]}], "rows": b["items"] if "items" in b else b["values"]})
+    if kind == "flow":
+        return title + _table({"columns": [{"key": "label", "label": "Line", "fmt": "text"}, {"key": "value", "label": "Amount", "fmt": "big"}], "rows": b["nodes"]})
     if kind in ("menu", "keys", "upload", "quote"):
         return ""
     return title + '<p class="note">This view is interactive and is not drawn in reports. Run the command to see it.</p>'

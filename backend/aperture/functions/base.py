@@ -148,6 +148,21 @@ def gauge(value: float, label: str, title: str = "", bands: list | None = None) 
     return {"type": "gauge", "title": title, "value": value, "label": label, "bands": bands or [20, 40, 60, 80]}
 
 
+def treemap(items: list[dict], title: str, size: str, value: str, hi: float, fmt: str = "chgpct", **extra: Any) -> dict:
+    """Tiles {id, label, [sub], [group], size, value}. ``hi`` is the change that gets the full colour."""
+    return {"type": "treemap", "title": title, "sizename": size, "valuename": value, "hi": hi, "fmt": fmt, "items": items, **extra}
+
+
+def rank(items: list[tuple[str, str, float]], title: str, fmt: str = "chgpct", **extra: Any) -> dict:
+    """Bars either side of zero: (id, label, value), largest first."""
+    return {"type": "rank", "title": title, "fmt": fmt, "items": [{"id": i, "label": n, "v": v} for i, n, v in sorted(items, key=lambda x: -x[2])], **extra}
+
+
+def world_map(values: list[dict], title: str, lo: float, hi: float, fmt: str = "num1", diverging: bool = False, **extra: Any) -> dict:
+    """One figure per country: {c: ISO code, v, y: date}. Values beyond ``lo`` and ``hi`` get the end colours."""
+    return {"type": "map", "title": title, "lo": lo, "hi": hi, "fmt": fmt, "diverging": diverging, "values": values, **extra}
+
+
 def menu(items: list[tuple[str, str, str]], title: str = "") -> dict:
     """Numbered choices: (command, label, description). Typing the number runs the command."""
     return {"type": "menu", "title": title, "items": [{"command": c, "label": n, "desc": d} for c, n, d in items]}

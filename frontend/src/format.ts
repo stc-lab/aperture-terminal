@@ -1,5 +1,9 @@
 export const MISSING = '–'
 
+const regions = new Intl.DisplayNames(['en'], { type: 'region' })
+/** A country's name from its two-letter code; anything else is returned as it is. */
+export const country = (c: string) => { try { return regions.of(c) ?? c } catch { return c } }
+
 const cache = new Map<string, Intl.NumberFormat>()
 export function fixed(x: number, d: number, sign = false): string {
   const key = `${d}${sign}`
@@ -44,6 +48,8 @@ export function format(v: unknown, fmt = 'text'): string {
   if (v === null || v === undefined || v === '') return MISSING
   if (fmt === 'date') return day(v)
   if (fmt === 'datetime') return stamp(v)
+  if (fmt === 'year') return String(v).slice(0, 4)
+  if (fmt === 'country') return country(String(v))
   if (typeof v !== 'number') return String(v)
   switch (fmt) {
     case 'text': return String(v)

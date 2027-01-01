@@ -13,7 +13,7 @@ export function Spark({ data, width = 72, height = 16 }: { data: (number | null)
   const lo = Math.min(...ok), hi = Math.max(...ok)
   const pts = data.map((v, i) => (v === null ? null : `${((i / (data.length - 1)) * width).toFixed(1)},${(height - 2 - ((v - lo) / (hi - lo || 1)) * (height - 4)).toFixed(1)}`)).filter(Boolean)
   return (
-    <svg width={width} height={height} className="spark" role="img" aria-label={`Trend from ${format(ok[0], 'num')} to ${format(ok[ok.length - 1], 'num')}`}>
+    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" className="spark" role="img" aria-label={`Trend from ${format(ok[0], 'num')} to ${format(ok[ok.length - 1], 'num')}`}>
       <polyline points={pts.join(' ')} fill="none" className={ok[ok.length - 1] >= ok[0] ? 'up' : 'down'} />
     </svg>
   )

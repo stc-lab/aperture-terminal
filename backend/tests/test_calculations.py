@@ -223,3 +223,36 @@ def test_sentiment_reports_missing_inputs_instead_of_inventing_them():
     with pytest.raises(ApertureError, match="cannot be computed"):
         si.compute(si.RECIPES["US"], {})
     assert all(abs(sum(c.weight for c in r.components) - 1) < 1e-9 for r in si.RECIPES.values())
+
+
+def test_income_flow_adds_up_and_refuses_what_it_cannot_draw():
+    from aperture.analytics.fundamentals import income_flow
+
+    def check(**lines):
+        nodes, links = income_flow(pd.Series({k.replace("_", " "): v for k, v in lines.items()}))
+        for n in nodes:
+            for side in ("from", "to"):
+                moved = sum(x["value"] for x in links if x[side] == n["id"])
+                assert moved == 0 or moved == pytest.approx(n["value"], rel=0.02), n
+        return {n["id"]: n["value"] for n in nodes}
+
+    full = {"Revenue": 100, "Cost of revenue": 40, "Gross profit": 60, "R&D": 10, "SG&A": 15, "Operating income": 30, "Income tax": 5, "Net income": 22}
+    got = check(**full)
+    assert got["otherop"] == 5 and got["rest"] == 3
+    assert check(**full | {"Net income": 33})["extra"] == 8  # investment gains arrive from outside
+    assert check(Revenue=100, **{"Net income": 20, "Income tax": 5}) == {"rev": 100, "net": 20, "tax": 5, "rest": 75}  # banks file no operating income
+    assert "rd" not in check(**full | {"R&D": 40})  # overlapping lines are not split
+    for bad in ({"Net income": -5}, {"Operating income": -1}, {"Revenue": np.nan}, {"Operating income": 120}):
+        assert income_flow(pd.Series(full | bad)) is None
+
+
+def test_the_world_map_knows_the_countries_it_can_draw():
+    import json
+    from pathlib import Path
+
+    from aperture.functions.macro import DRAWN, WORLD
+    from aperture.providers.official import WB_INDICATORS
+
+    shapes = json.loads((Path(__file__).parents[2] / "frontend/src/blocks/world.json").read_text())
+    assert {c for c in shapes if not c.startswith("-")} == DRAWN
+    assert all(code in WB_INDICATORS for code, *_ in WORLD.values())

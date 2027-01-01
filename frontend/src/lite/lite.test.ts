@@ -1,5 +1,5 @@
 import { beforeEach, expect, test } from 'vitest'
-import { newestFirst, readStats, readTick, within, type Price, type Row } from './data'
+import { merge, newestFirst, readStats, readTick, within, type Price, type Row } from './data'
 import { directory, suggest } from './command'
 import { appraise, dollars, load, parse, type Mine } from './store'
 
@@ -52,4 +52,15 @@ test('the command line finds securities, functions and company pages', () => {
   expect([to('btc'), to(' BTC  gp '), to('apple'), to('AAPL DVD'), to('aapl fa'), to('port'), to('gold')]).toEqual(['markets/BTC', 'markets/BTC', 'companies/AAPL', 'companies/AAPL/DVD', 'companies/AAPL', 'portfolio', 'markets/GOLD'])
   expect(to('CRV')).toBe('economy/CRV') // the function comes before the coin of the same name
   expect([to(''), to('zzzz'), to('COT')]).toEqual([undefined, undefined, undefined]) // COT was not in this update
+})
+
+test('a live price without the day’s figures keeps the earlier ones', () => {
+  const old = { last: 1, open: 2, high: 3, low: 1, volume: 9, at: 1 }
+  expect(merge(old, { last: 5, open: null, high: 5, low: null, volume: null, at: 2 })).toEqual({ last: 5, open: 2, high: 5, low: 1, volume: 9, at: 2 })
+  expect(merge(undefined, old)).toBe(old)
+})
+test('the command line opens a comparison', () => {
+  const all = directory()
+  expect(suggest('comp btc eth nonsense', all)[0]).toMatchObject({ text: 'COMP BTC ETH', to: 'compare/BTC,ETH' })
+  expect(suggest('COMP', all)[0]).toMatchObject({ to: 'compare' })
 })

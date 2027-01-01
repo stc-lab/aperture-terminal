@@ -13,7 +13,7 @@ from ..core.schemas import AssetClass
 from ..nlp.documents import compare_language, theme_rates
 from ..nlp.guidance import extract
 from ..nlp.sentiment import score
-from .base import Param, View, chart, col, function, kv, line, menu, plot, table, text
+from .base import Param, View, chart, col, function, kv, line, menu, plot, table, text, treemap
 
 SYMBOL = Param("symbol", "symbol", "AAPL", "Company")
 EQ = (AssetClass.EQUITY,)
@@ -34,6 +34,15 @@ async def fa_fn(ctx, symbol, period, section, asof) -> View:
     t = st["table"].iloc[:, -n:]
     cols = [col("line", "USD millions unless noted"), *(col(f"c{i}", _label(c, period), "num") for i, c in enumerate(t.columns)), col("spark", "Trend", "spark")]
     v = View(f"{inst.symbol} Financial Analysis" + (f" as known on {asof}" if asof else ""), symbol=inst.symbol).source(prov).warn(*warns)
+    if section in ("all", "IS"):
+        end = t.columns[-1]
+        flow = fa.income_flow(t[end])
+        if flow:
+            v.add({"type": "flow", "title": f"Where the money went, {_label(end, period)}, USD", "nodes": flow[0], "links": flow[1]})
+        x = [_label(c, period) for c in t.columns]
+        bars = [{"name": n, "kind": "bar", "x": x, "y": (t.loc[k] / 1e9).tolist()} for k, n in (("Revenue", "Revenue"), ("Operating income", "Operating profit"), ("Net income", "Net income")) if k in t.index and t.loc[k].notna().any()]
+        if bars:
+            v.add(plot(bars, "Revenue and profit, USD billion", height=190))
     for key, name in (("IS", "Income statement"), ("BS", "Balance sheet"), ("CF", "Cash flow")):
         if section not in ("all", key):
             continue
@@ -322,9 +331,14 @@ async def eqs(ctx, sector, min_growth, min_margin, min_roic, max_leverage, max_p
         return limit is None or (x is not None and np.isfinite(x) and (x * scale >= limit if up else x * scale <= limit))
 
     keep = [r for r in rows if ok(r["growth"], min_growth) and ok(r["margin"], min_margin) and ok(r["roic"], min_roic) and ok(r["leverage"], max_leverage, False, 1) and ok(r["pe"], max_pe, False, 1) and ok(r["fscore"], min_f, True, 1)]
+    sized = [{"id": r["symbol"], "label": r["symbol"], "sub": r["name"], "group": r["sector"], "size": r["revenue"], "value": r["growth"] if r["growth"] is not None and np.isfinite(r["growth"]) else None}
+             for r in keep if r["revenue"] is not None and np.isfinite(r["revenue"]) and r["revenue"] > 0]
     down = sort in ("pe", "leverage")
     keep.sort(key=lambda r: (r[sort] is None or not np.isfinite(r[sort]), (r[sort] or 0) * (1 if down else -1)))
-    return View("Equity Screener").add(table([col("symbol", "Ticker", link="{symbol} FA"), col("name", "Name"), col("sector", "Sector"), col("fy", "FY end", "date"), col("revenue", "Revenue", "big"), col("growth", "Growth", "chgpct"), col("margin", "Op margin", "pct"), col("roic", "ROIC", "pct"),
+    v = View("Equity Screener")
+    if len(sized) > 1:
+        v.add(treemap(sized, "Revenue and how it changed", "revenue", "revenue growth", 0.25, "chgpct1", link="{id} FA"))
+    return v.add(table([col("symbol", "Ticker", link="{symbol} FA"), col("name", "Name"), col("sector", "Sector"), col("fy", "FY end", "date"), col("revenue", "Revenue", "big"), col("growth", "Growth", "chgpct"), col("margin", "Op margin", "pct"), col("roic", "ROIC", "pct"),
                                               col("leverage", "ND/EBITDA", "num1"), col("fscore", "F-score", "int"), col("pe", "P/E", "num1"), col("fcf_yield", "FCF yield", "pct")], keep, f"{len(keep)} of {len(rows)} companies loaded locally")).warn("P/E and FCF yield appear only where a price is stored locally; missing values never pass a filter").source(ctx.company.sec.provenance("XBRL company facts", "https://www.sec.gov/search-filings"))
 
 

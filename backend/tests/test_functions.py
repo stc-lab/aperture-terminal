@@ -16,7 +16,7 @@ from aperture.terminal import Terminal
 
 load_all()
 OPTIONAL = {("MMKT", "targetRateFrom"), ("MMKT", "targetRateTo"), ("SEARCH", "similarity"), ("SRCH", "similarity"), ("ALRT", "error"), ("SEARCH", "dense"), ("SRCH", "dense")}  # legitimately blank here
-BLOCKS = {"table", "chart", "plot", "heatmap", "kv", "text", "gauge", "menu", "news", "quote", "surface", "graph", "keys", "upload"}
+BLOCKS = {"table", "chart", "plot", "heatmap", "kv", "text", "gauge", "menu", "news", "quote", "surface", "graph", "keys", "upload", "treemap", "map", "flow", "rank"}
 COMMANDS = {
     "FA": "WDGT FA", "VAL": "WDGT VAL", "EARN": "WDGT EARN consensus=1.5", "FIL": "WDGT FIL", "INS": "WDGT INS", "DVD": "WDGT DVD", "SI": "WDGT SI", "LANG": "WDGT LANG", "THEME": "WDGT THEME count=3", "IDX": "WDGT IDX 2", "FACT": "WDGT FACT", "GUID": "WDGT GUID 2",
     "HOLD": "HOLD 999001", "EQLOAD": "EQLOAD Industrials 1", "COMP": "COMP BTC ETH", "PAIR": "PAIR ETH BTC", "PORT": "PORT MAIN add BTC 1 50", "PRISK": "PRISK", "OPT": "OPT symbols=BTC,ETH,WTI", "MC": "MC BTC 20 paths=300", "GRAPH": "GRAPH WDGT", "DOCDEL": None,

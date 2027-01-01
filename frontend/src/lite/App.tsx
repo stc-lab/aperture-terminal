@@ -1,46 +1,24 @@
 /** The light edition: one list and one detail at a time on a phone, side by side on a tablet. */
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Spark } from '../blocks/Table'
-import { day, direction, download, format, stamp } from '../format'
-import type { Block, Prov, ViewData } from '../types'
+import { country, day, direction, download, format, stamp } from '../format'
 import { directory, suggest } from './command'
-import { candles, COINS, current, forget, newestFirst, RANGES, start, view, watch, within, type Company, type Index, type Range, type Row } from './data'
+import { Compare } from './Compare'
+import { candles, closes, COINS, forget, newestFirst, RANGES, start, view, type Company, type Index, type Range, type Row } from './data'
+import { CompanyMap, EconomyMap, Home } from './Overview'
+import { Chips, Draw, LARGE, Notes, PAGES, State, Strip, useFeed, useLoad, useMedia, WIDE } from './parts'
+import { Risk } from './Risk'
 import { appraise, CASH, clear, load, parse, save, type Mine } from './store'
+import { Study } from './Study'
 
-const Blocks = lazy(() => import('../blocks').then((m) => ({ default: m.Blocks }))) // the charts load with the first detail
-const TABS = [['markets', 'Markets'], ['portfolio', 'Portfolio'], ['companies', 'Companies'], ['economy', 'Economy'], ['more', 'More']] as const
-const PAGES: Record<string, [string, string]> = {
-  CRV: ['US yield curve', 'Yields, slopes and recession signal'], MMKT: ['Money markets', 'SOFR and other overnight rates'],
-  AUCT: ['Treasury auctions and debt', 'Recent results and total US debt'], COT: ['Futures positioning', 'What large traders hold'],
-}
-const country = (c: string) => new Intl.DisplayNames(['en'], { type: 'region' }).of(c) ?? c
-const none = () => {}
+const TABS = [['home', 'Today'], ['markets', 'Markets'], ['portfolio', 'Portfolio'], ['companies', 'Companies'], ['economy', 'Economy'], ['more', 'More']] as const
+const HEADS: Record<string, [string, string]> = { home: ['HOME', 'Today at a Glance'], markets: ['MKT', 'Global Market Monitor'], portfolio: ['PORT', 'Portfolio'], companies: ['EQS', 'Company Screener'], economy: ['ECO', 'Economies and Rates'], compare: ['COMP', 'Compare Securities'], more: ['HELP', 'More'] }
 
 function useRoute(): [string, string, string] {
   const hash = useSyncExternalStore((f) => { addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, () => location.hash)
   const [, tab = '', item = '', part = ''] = hash.split('/')
-  return [TABS.some(([t]) => t === tab) ? tab : 'markets', decodeURIComponent(item), part]
+  return [Object.hasOwn(HEADS, tab) ? tab : 'home', decodeURIComponent(item), part]
 }
-const useFeed = () => useSyncExternalStore(watch, current)
-const WIDE = matchMedia('(min-width: 800px)'), LARGE = matchMedia('(min-width: 1000px) and (min-height: 640px)') // two panels, three panels
-const useMedia = (m: MediaQueryList) => useSyncExternalStore((f) => { m.addEventListener('change', f); return () => m.removeEventListener('change', f) }, () => m.matches)
-
-/** Loads something, and says plainly when it cannot. */
-function useLoad<T>(key: string, job: () => Promise<T>) {
-  const [s, set] = useState<{ key: string; data?: T; error?: string }>({ key })
-  const [turn, retry] = useState(0)
-  useEffect(() => {
-    let on = true
-    set({ key })
-    job().then((data) => on && set({ key, data }), (e) => on && set({ key, error: e.message }))
-    return () => { on = false }
-  }, [key, turn]) // eslint-disable-line react-hooks/exhaustive-deps
-  return { ...(s.key === key ? s : { key }), retry: () => retry(turn + 1) }
-}
-function State({ error, retry }: { error?: string; retry: () => void }) {
-  return error ? <div className="state" role="alert"><p>{error}</p><button className="button" onClick={retry}>Try again</button></div> : <p className="state muted" role="status">Loading</p>
-}
-
 export function App() {
   const [tab, item, part] = useRoute()
   const wide = useMedia(WIDE), large = useMedia(LARGE)
@@ -53,33 +31,32 @@ export function App() {
   }, [])
   useEffect(start, [])
   const rows = useMemo(() => Object.fromEntries((index.data?.board ?? []).flatMap((b) => b.rows as Row[]).map((r) => [r.symbol, r])), [index.data])
-  const first: Record<string, string> = { markets: 'BTC', companies: index.data?.companies[0]?.symbol ?? '', economy: 'CRV' }
-  const shown = item || (wide ? first[tab] ?? '' : '')
+    const shown = item || (wide && tab === 'markets' ? 'BTC' : '')
   const old = index.data ? Math.floor((Date.now() - Date.parse(index.data.generatedAt)) / 864e5) : 0
   const props = { index, rows, mine, change, shown }
-  const list = tab === 'markets' ? <Markets {...props} /> : tab === 'companies' ? <Companies {...props} /> : tab === 'economy' ? <Economy {...props} /> : tab === 'portfolio' ? <Portfolio {...props} /> : <More {...props} />
+  const list = tab === 'home' ? <Home index={index} rows={rows} /> : tab === 'compare' ? <Compare rows={rows} item={item} /> : tab === 'markets' ? <Markets {...props} /> : tab === 'companies' ? <Companies {...props} /> : tab === 'economy' ? <Economy {...props} /> : tab === 'portfolio' ? <Portfolio {...props} /> : <More {...props} />
   const [code, title] = HEADS[tab]
-  const section = TABS.find(([t]) => t === tab)![1]
-  const shows = shown && ['markets', 'companies', 'economy'].includes(tab)
+  const section = TABS.find(([t]) => t === tab)?.[1] ?? title
+  const split = ['markets', 'companies', 'economy'].includes(tab), shows = split && (shown || wide), deep = split && !!item && !wide
   return (
     <>
       <header className="chrome">
         <div className="toolbar">
-          {item && !wide ? <a className="back" href={`#/${tab}`} aria-label={`Back to ${section}`}>‹ {code}</a> : <b>APERTURE</b>}
-          <span>{shown.replace('ECO.', '') || title}</span><span className="spacer" /><Status /><Clock />
+          {deep ? <a className="back" href={`#/${tab}`} aria-label={`Back to ${section}`}>‹ {code}</a> : <b>APERTURE</b>}
+          <span>{split && shown ? shown.replace('ECO.', '') : title}</span><span className="spacer" /><Status /><Clock />
         </div>
-        <CommandLine index={index.data} rowsVisible={!item || wide} />
+        <CommandLine index={index.data} rowsVisible={!deep} />
       </header>
       <main className={tab === 'markets' ? 'desk' : shows ? 'two' : 'one'}>
-        <section className="list" key={tab} inert={!!item && !wide} aria-label={section}>
-          <Strip code={code} title={title} level={item && !wide ? 2 : 1}>{tab === 'markets' && <button data-n="97" onClick={() => jump('')}>97) Companies</button>}</Strip>
+        <section className="list" key={tab} inert={deep} aria-label={section}>
+          <Strip code={code} title={title} level={deep ? 2 : 1}>{tab === 'markets' && <a data-n="98" href="#/compare">98) Compare</a>}</Strip>
           {notice && <p className="notice" role="alert">{notice}</p>}
           {old > 2 && <p className="notice">Daily figures were last updated {old} days ago. Crypto prices are live.</p>}
           {list}
         </section>
         {shows && (
-          <section className="detail" key={tab + shown} aria-label={shown}>
-            {tab === 'economy' ? <Page name={shown} /> : tab === 'companies' ? <CompanyPage c={index.data?.companies.find((c) => c.symbol === shown)} symbol={shown} part={part === 'DVD' ? 'DVD' : 'FA'} ready={!!index.data} /> : Object.hasOwn(COINS, shown) ? <Coin coin={shown} {...props} /> : <Series row={rows[shown]} symbol={shown} {...props} />}
+          <section className="detail" key={`detail ${tab} ${shown}`} aria-label={shown || `${section} overview`}>
+            {!shown ? <><Strip code={tab === 'companies' ? 'MAP' : 'WMAP'} title={tab === 'companies' ? 'Company Map' : 'World Economic Map'} level={2} />{tab === 'companies' ? <CompanyMap index={index.data} height={520} /> : <EconomyMap index={index.data} ranked />}</> : tab === 'economy' ? <Page name={shown} /> : tab === 'companies' ? <CompanyPage c={index.data?.companies.find((c) => c.symbol === shown)} symbol={shown} part={part === 'DVD' ? 'DVD' : 'FA'} ready={!!index.data} /> : Object.hasOwn(COINS, shown) ? <Coin coin={shown} {...props} /> : <Series row={rows[shown]} symbol={shown} {...props} />}
           </section>
         )}
         {tab === 'markets' && large && <section className="extra" aria-label="US yield curve"><Page name="CRV" /></section>}
@@ -89,7 +66,6 @@ export function App() {
   )
 }
 
-const HEADS: Record<string, [string, string]> = { markets: ['MKT', 'Global Market Monitor'], portfolio: ['PORT', 'Portfolio'], companies: ['EQS', 'Company Screener'], economy: ['ECO', 'Economies and Rates'], more: ['HELP', 'More'] }
 const SECTORS = [['CRYPTO', 'Crypto'], ['CRNCY', 'Currencies'], ['CMDTY', 'Commodities'], ['INDEX', 'Shares and volatility'], ['GOVT', 'Interest rates'], ['ECON', 'US economy'], ['EQUITY', '']]
 /** Shows one sector of the market monitor. Shares have their own screen. */
 function jump(group: string) {
@@ -133,11 +109,6 @@ function CommandLine({ index, rowsVisible }: { index?: Index; rowsVisible: boole
   )
 }
 
-/** The red bar of every screen: its function code, numbered actions, and the title at the right. */
-function Strip({ code, title, level = 1, children }: { code: string; title: string; level?: 1 | 2; children?: ReactNode }) {
-  const H = level === 1 ? 'h1' : 'h2'
-  return <div className="strip"><b>{code}</b>{children}<span className="spacer" /><H>{title}</H></div>
-}
 function Clock() {
   const [now, set] = useState(() => new Date())
   useEffect(() => { const t = setInterval(() => set(new Date()), 1000); return () => clearInterval(t) }, [])
@@ -190,28 +161,22 @@ const Watch = ({ id, mine, change }: { id: string } & Pick<Props, 'mine' | 'chan
   const on = mine.watch.includes(id)
   return <button data-n="95" aria-pressed={on} onClick={() => change({ ...mine, watch: on ? mine.watch.filter((w) => w !== id) : [...mine.watch, id] })}>95) {on ? 'Unwatch' : 'Watch'}</button>
 }
-function Chips<T extends string>({ all, value, set }: { all: readonly T[]; value: T; set: (v: T) => void }) {
-  return <div className="chips" role="group" aria-label="Period">{all.map((r) => <button key={r} aria-pressed={r === value} onClick={() => set(r)}>{r}</button>)}</div>
-}
-const Draw = ({ blocks }: { blocks: Block[] }) => <Suspense fallback={<p className="state muted">Loading</p>}><div className="blocks"><Blocks blocks={blocks} live={[]} run={none} reload={none} /></div></Suspense>
-
 function Coin({ coin, mine, change }: { coin: string } & Props) {
   const p = useFeed().prices[coin]
   const [range, setRange] = useState<Range>('1M')
   const [bars, setBars] = useState(false)
   const c = useLoad(`${coin} ${range}`, () => candles(coin, range))
   const pct = p?.open ? p.last / p.open - 1 : null
-  // A chart is rebuilt when its block changes, so the block must not change with every price.
-  const blocks = useMemo<Block[]>(() => (c.data ? [{ type: 'chart', title: `${coin} in US dollars`, height: 300, mountain: !bars, intraday: RANGES[range][1] < 86400, series: [{ name: coin, kind: 'candles', data: c.data }] }] : []), [c.data, bars]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
       {p && <Ticket name={COINS[coin]} id={`${coin} USD`} last={p.last} net={p.open ? p.last - p.open : null} side={`${format(pct, 'chgpct')} in 24 hours`} facts={[['At', stamp(p.at).slice(-9)], ['Vol', format(p.volume, 'big')], ['Op', format(p.open, 'num')], ['Hi', format(p.high, 'num')], ['Lo', format(p.low, 'num')]]} />}
       <Strip code="GP" title={bars ? 'Candle Chart' : 'Line Chart'} level={2}>
         <Watch id={coin} mine={mine} change={change} />
         <button data-n="96" onClick={() => setBars(!bars)}>96) {bars ? 'Line' : 'Candles'}</button>
+        <a data-n="97" href={`#/compare/${coin},${coin === 'BTC' ? 'ETH' : 'BTC'}`}>97) Compare</a>
       </Strip>
       <Chips all={Object.keys(RANGES) as Range[]} value={range} set={setRange} />
-      {c.data ? (c.data.length ? <Draw blocks={blocks} /> : <p className="state muted">Coinbase has no prices for this period.</p>) : <div className="hold"><State error={c.error} retry={c.retry} /></div>}
+      {c.data ? (c.data.length ? <Study name={coin} title={`${coin} in US dollars`} data={c.data} candles={bars} intraday={RANGES[range][1] < 86400} /> : <p className="state muted">Coinbase has no prices for this period.</p>) : <div className="hold"><State error={c.error} retry={c.retry} /></div>}
       <p className="source">Coinbase Exchange, read directly by your device{p && `, ${stamp(p.at)}`}. One exchange’s own prices and volume, for personal use.</p>
     </>
   )
@@ -222,7 +187,7 @@ function Ticket({ id, name, last, net, side, facts }: { id: string; name: string
     <div className="ticket">
       <h1>{name}</h1>
       <p><b>{id}</b> <strong className={direction(net)}>{net ? (net > 0 ? '↑' : '↓') : ''}{format(last, 'num')}</strong> <span className={direction(net)}>{format(net, 'chg')} {side}</span></p>
-      <dl>{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+      <dl>{facts.filter(([, v]) => v).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
     </div>
   )
 }
@@ -231,41 +196,34 @@ const SPANS = { '3M': 92, '1Y': 366, '5Y': 1900 }
 function Series({ symbol, row, index, mine, change }: { symbol: string; row?: Row } & Props) {
   const v = useLoad(`GP.${symbol}`, () => view(`GP.${symbol}`))
   const [span, setSpan] = useState<keyof typeof SPANS>('1Y')
-  const blocks = useMemo(() => v.data?.blocks.map((b) => (b.type === 'chart' ? { ...within(b, SPANS[span]), title: `${symbol}, daily`, height: 300, mountain: true } : b)), [v.data, span])
+  const { data, before } = useMemo(() => {
+    const all = closes(v.data?.blocks ?? []), end = all[all.length - 1]?.[0] ?? 0, cut = all.findIndex((d) => d[0] >= end - SPANS[span] * 86400)
+    return { data: all.slice(Math.max(cut, 0)), before: all.slice(0, Math.max(cut, 0)) }
+  }, [v.data, span])
   if (!row) return index.data ? <><Strip code="GP" title={symbol} /><p className="state muted">{symbol} is not in the last nightly update.</p></> : <State error={index.error} retry={index.retry} />
   return (
     <>
       <Ticket name={row.name} id={symbol} last={row.last} net={row.chg} side={row.pct !== null ? format(row.pct, 'chgpct') : 'points'} facts={[['On', day(row.date)], ['1W', format(row.w, 'chgpct')], ['1M', format(row.m, 'chgpct')], ['YTD', format(row.ytd, 'chgpct')], ['Unit', row.unit]]} />
-      <Strip code="GP" title="Line Chart" level={2}><Watch id={symbol} mine={mine} change={change} /></Strip>
+      <Strip code="GP" title="Line Chart" level={2}><Watch id={symbol} mine={mine} change={change} />{row.w !== null && <a data-n="97" href={`#/compare/${symbol},BTC`}>97) Compare</a>}</Strip>
       <Chips all={Object.keys(SPANS) as (keyof typeof SPANS)[]} value={span} set={setSpan} />
-      {blocks ? <Draw blocks={blocks} /> : <div className="hold"><State error={v.error} retry={v.retry} /></div>}
+      {v.data ? <Study name={symbol} title={`${row.name}, latest ${day(row.date)}`} data={data} before={before} /> : <div className="hold"><State error={v.error} retry={v.retry} /></div>}
       {v.data && <Notes v={v.data} />}
     </>
   )
 }
 
-/** Warnings and sources of a finished view. */
-function Notes({ v }: { v: ViewData }) {
-  const sources = [...new Map(v.provenance.map((p) => [p.provider + p.dataset, p])).values()]
-  return (
-    <div className="notes">
-      {v.warnings.length > 0 && <ul>{v.warnings.map((w) => <li key={w}>{w}</li>)}</ul>}
-      <details><summary>Sources</summary>{sources.map((p: Prov) => (
-        <p key={p.provider + p.dataset}><a href={p.url} target="_blank" rel="noopener noreferrer">{p.name}: {p.dataset}</a><br />{p.observed_at && `Latest reading ${day(p.observed_at)}. `}Licence: {p.licence}.{p.attribution && ` ${p.attribution}.`}{p.note && ` ${p.note}.`}</p>))}
-        <p>Calculated {stamp(v.generatedAt)}.</p></details>
-    </div>
-  )
-}
 function Page({ name }: { name: string }) {
   const v = useLoad(name, () => view(name))
   const title = name.startsWith('ECO.') ? country(name.slice(4)) : PAGES[name]?.[0] ?? name
   return <><Strip code={name.split('.')[0]} title={title} />{v.data ? <><Draw blocks={v.data.blocks} /><Notes v={v.data} /></> : <State error={v.error} retry={v.retry} />}</>
 }
 function Economy({ index, shown }: Props) {
+  const wide = useMedia(WIDE)
   if (!index.data) return <State error={index.error} retry={index.retry} />
   const pages = index.data.pages
   return (
     <>
+      {!wide && <EconomyMap index={index.data} ranked />}
       <Group title="Rates and markets">{pages.filter((p) => PAGES[p]).map((p) => <Item key={p} to={`economy/${p}`} on={shown === p} title={PAGES[p][0]} sub={PAGES[p][1]} />)}</Group>
       <Group title="Countries: growth, prices, jobs, debt and trade">{pages.filter((p) => p.startsWith('ECO.')).map((p) => <Item key={p} to={`economy/${p}`} on={shown === p} title={country(p.slice(4))} sub={p.slice(4)} />)}</Group>
     </>
@@ -274,6 +232,7 @@ function Economy({ index, shown }: Props) {
 
 const SORTS = { name: ['Name', 'text'], revenue: ['Revenue', 'big'], growth: ['Growth', 'chgpct'], margin: ['Op margin', 'pct'], roic: ['ROIC', 'pct'], fscore: ['F-score', 'int'] } as const
 function Companies({ index, shown }: Props) {
+  const wide = useMedia(WIDE)
   const [sector, setSector] = useState('')
   const [sort, setSort] = useState<keyof typeof SORTS>('revenue')
   const [limit, setLimit] = useState(60)
@@ -288,6 +247,7 @@ function Companies({ index, shown }: Props) {
         <label>Sector<select value={sector} onChange={(e) => setSector(e.target.value)}><option value="">All</option>{[...new Set(all.map((c) => c.sector))].sort().map((s) => <option key={s}>{s}</option>)}</select></label>
         <label>Sort by<select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)}>{Object.entries(SORTS).map(([k, [n]]) => <option key={k} value={k}>{n}</option>)}</select></label>
       </div>
+      {!wide && <CompanyMap index={index.data} sector={sector} height={300} />}
       <Group title={`${found.length} of ${all.length} companies`} heads={[SORTS[key][0], 'Year to']}>
         {found.slice(0, limit).map((c) => <Item key={c.symbol} to={`companies/${c.symbol}`} on={shown === c.symbol} title={c.symbol} sub={c.name} value={format(c[key], SORTS[key][1])} side={c.fy ? day(c.fy).slice(3) : '–'} tone="muted" />)}
       </Group>
@@ -348,6 +308,7 @@ function Portfolio({ rows, mine, change }: Props) {
         {!CASH.includes(asset) && <label>Price paid, USD (optional)<input inputMode="decimal" value={cost} onChange={(e) => setCost(e.target.value)} /></label>}
         <button className="button main" disabled={!good}>Add</button>
       </form>
+      <Risk lines={lines} rows={rows} currency={mine.currency} />
       <p className="source">Your holdings stay in this browser. Crypto is valued at Coinbase’s latest price, and currencies at the last daily rate. This is information, not financial advice.</p>
     </div>
   )

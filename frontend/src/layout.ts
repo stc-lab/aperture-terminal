@@ -28,7 +28,7 @@ function build(columns: string[][], sizes?: number[], linked = false): Workspace
 }
 
 export const PRESETS: Record<string, () => Workspace> = {
-  Overview: () => build([['HOME', 'WL'], ['MKT', 'BTC GP']], [0.85, 1.15]),
+  Overview: () => build([['HOME', 'WL'], ['OVER', 'BTC GP']], [0.85, 1.15]),
   Crypto: () => build([['CSCR', 'BTC FUND'], ['BTC GP', 'FNG CRYPTO']], undefined, false),
   Macro: () => build([['CRV', 'FXC'], ['ECO US', 'ENRG']]),
   Equity: () => build([['AAPL DES', 'AAPL FA'], ['AAPL EARN', 'AAPL CN']], undefined, true),

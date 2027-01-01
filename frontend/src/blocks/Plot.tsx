@@ -43,6 +43,7 @@ export function Plot({ block }: { block: Block }) {
   const X = cats ? null : scale(Math.min(...xs) - barGap, Math.max(...xs) + barGap, box.l, width - box.r, block.logx, Math.max(3, Math.floor(width / 90)))
   const px = (v: number | string) => (cats ? box.l + (cats.indexOf(v as string) + 0.5) * slot : X!(v as number))
   const bw = Math.max(1, (cats ? slot : (width - box.l - box.r) / n) * 0.82 - 1)
+  const side = cats && bars.length > 1 && bars.every((s) => !s.tone) ? bars.length : 1 // several bar series stand side by side
   const path = (s: S, key: 'y' | 'y2' = 'y') => {
     let d = '', pen = false
     s.x.forEach((x, i) => {
@@ -80,7 +81,7 @@ export function Plot({ block }: { block: Block }) {
             {block.xlabel && !cats && <text x={(box.l + width - box.r) / 2} y={H - 4} textAnchor="middle" className="axis">{block.xlabel}</text>}
             {block.ylabel && <text transform={`translate(10,${(box.t + box.b) / 2}) rotate(-90)`} textAnchor="middle" className="axis">{block.ylabel}</text>}
             {series.map((s, i) => {
-              if (s.kind === 'bar') return <g key={i} fill={tones[i]}>{s.x.map((x, k) => s.y[k] !== null && <rect key={k} x={px(x) - bw / 2} width={bw} y={Math.min(Y(0), Y(s.y[k]!))} height={Math.max(0.5, Math.abs(Y(s.y[k]!) - Y(0)))} rx={bw > 8 ? 2 : 0} opacity={near !== null && near !== x ? 0.6 : 1} />)}</g>
+              if (s.kind === 'bar') return <g key={i} fill={tones[i]}>{s.x.map((x, k) => s.y[k] !== null && <rect key={k} x={px(x) - bw / 2 + (side > 1 ? (bars.indexOf(s) * bw) / side : 0)} width={Math.max(1, bw / side - (side > 1 ? 1 : 0))} y={Math.min(Y(0), Y(s.y[k]!))} height={Math.max(0.5, Math.abs(Y(s.y[k]!) - Y(0)))} rx={bw > 8 ? 2 : 0} opacity={near !== null && near !== x ? 0.6 : 1} />)}</g>
               if (s.kind === 'band') return <path key={i} fill={tones[i]} opacity={0.22} d={path(s) + s.x.map((_, k) => s.x.length - 1 - k).filter((k) => s.y2![k] !== null).map((k) => `L${px(s.x[k]).toFixed(1)},${Y(s.y2![k]!).toFixed(1)}`).join('') + 'Z'} />
               if (s.kind === 'area') return <g key={i}><path d={`${path(s)}L${px(s.x[s.x.length - 1])},${Y(0)}L${px(s.x[0])},${Y(0)}Z`} fill={tones[i]} opacity={0.18} /><path d={path(s)} fill="none" stroke={tones[i]} strokeWidth={2} /></g>
               if (s.kind === 'scatter') return <g key={i}>{s.x.map((x, k) => s.y[k] !== null && <g key={k}><circle cx={px(x)} cy={Y(s.y[k]!)} r={s.big || s.labels ? 4 : 2} fill={tones[i]} opacity={s.labels ? 1 : 0.45} stroke={s.labels ? SURFACE : 'none'} strokeWidth={2} />{s.labels && <text x={px(x) + (px(x) > width - 110 ? -7 : 7)} textAnchor={px(x) > width - 110 ? 'end' : 'start'} y={Y(s.y[k]!) + 3} fill={INK}>{s.labels[k]}</text>}</g>)}</g>

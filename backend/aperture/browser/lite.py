@@ -25,6 +25,7 @@ from ..core.errors import ApertureError
 from ..core.http import FetchRefused
 from ..core.schemas import utcnow
 from ..functions.base import View, table
+from ..functions.macro import WORLD
 from ..functions.markets import COLUMNS, gather, snapshot
 from ..terminal import Terminal
 
@@ -37,8 +38,8 @@ BOARD = {
     "US economy": ["USCPI", "USCORECPI", "USUNEMP", "USNFP", "USAHE"],
 }
 COUNTRIES = ["US", "GB", "DE", "FR", "IT", "ES", "NL", "CH", "SE", "PL", "TR", "JP", "CN", "IN", "KR", "ID", "AU", "CA", "MX", "BR", "ZA", "SA"]
-PAGES = [("CRV", {}), ("MMKT", {}), ("AUCT", {}), ("COT", {}), *(("ECO", {"country": c}) for c in COUNTRIES)]
-DRAWN = {"table", "chart", "plot", "heatmap", "kv", "gauge", "text"}  # the rest needs the engine
+PAGES = [("CRV", {}), ("MMKT", {}), ("AUCT", {}), ("COT", {}), *(("WMAP", {"show": k}) for k in WORLD), *(("ECO", {"country": c}) for c in COUNTRIES)]
+DRAWN = {"table", "chart", "plot", "heatmap", "kv", "gauge", "text", "flow", "map", "treemap", "rank"}  # the rest needs the engine
 
 
 class Republishable(httpx.AsyncBaseTransport):
@@ -63,6 +64,8 @@ def share(bank) -> None:
     single, shared = bank.panel, {}
 
     async def panel(indicator: str, countries: list[str], since: int = 1990):
+        if not set(countries) <= set(COUNTRIES):
+            return await single(indicator, countries, since)
         if (indicator, since) not in shared:
             shared[indicator, since] = asyncio.ensure_future(single(indicator, COUNTRIES, since))
         everyone = await shared[indicator, since]

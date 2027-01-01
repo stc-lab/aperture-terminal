@@ -2,13 +2,14 @@
 
 # Functions
 
-90 functions. Type the code, or a security and the code: `BTC GP`. Values can be named: `GP BTC years=5`. `HELP <code>` shows the same inside the terminal.
+92 functions. Type the code, or a security and the code: `BTC GP`. Values can be named: `GP BTC years=5`. `HELP <code>` shows the same inside the terminal.
 
 ## Markets
 
 | Code | Name | What it does | Usage | Also |
 |---|---|---|---|---|
 | `HOME` | Main Menu | Start here: every area of the terminal by number | `HOME` | MAIN, MENU |
+| `OVER` | Market Overview | One look at the day: crypto heat map, what moved across assets, and the yield curve | `OVER` | DASH, OVERVIEW |
 | `MKT` | Global Market Monitor | Latest level, change and trend across every asset class | `MKT` | WEI, GLOBAL |
 | `BRTH` | Market Breadth | How many constituents take part in a move | `BRTH [years=3]` | BREADTH |
 | `HMAP` | Performance Heatmap | Returns by security and horizon | `HMAP <SECURITY> ...` | HEAT |
@@ -77,6 +78,7 @@
 |---|---|---|---|---|
 | `ECO` | Economy Profile | Growth, prices, labour, debt and trade for one country | `ECO [country=US]` | MACRO, ECST |
 | `ECOC` | Compare Economies | One World Bank indicator across countries | `ECOC [indicator=NY.GDP.MKTP.KD.ZG] [countries=US GB DE JP CN IN]` | WB |
+| `WMAP` | World Economic Map | One World Bank figure for every country, on a map | `WMAP [growth\|inflation\|unemployment\|ageing\|income\|balance]` | WORLD |
 | `DBN` | Find Economic Data | Search about 100 statistical institutes through DBnomics | `DBN [query=consumer price index]` | ECOS |
 | `ENRG` | Energy Monitor | Oil and gas prices, spreads, volatility and correlation | `ENRG` | OILGAS, CMDTY |
 

@@ -267,6 +267,7 @@ def respond(request: httpx.Request) -> httpx.Response:
         return txt(to_csv(["Date", "OFR FSI", "Credit", "Equity valuation", "Safe assets", "Funding", "Volatility"], ([f"{d:%Y-%m-%d}", *([round(np.sin(i / 50), 3)] * 6)] for i, d in enumerate(days))))
     if host == "api.worldbank.org":
         ids = path.split("/")[3].split(";")
+        ids = ["US", "GB", "JP", "1W"] if ids == ["all"] else ids
         return js([{"page": 1}, [{"country": {"id": c}, "date": str(y), "value": 2.0 + y % 4 + i} for i, c in enumerate(ids) for y in range(1995, 2025)]])
     if host == "api.db.nomics.world":
         if path.endswith("/search"):

@@ -1,11 +1,15 @@
 import type { Block, Run } from '../types'
 import { Chart } from './Chart'
+import { Flow } from './Flow'
 import { Graph } from './Graph'
 import { Heatmap } from './Heatmap'
 import { Gauge, Keys, KV, Menu, News, Quote, Text, Upload } from './Misc'
 import { Plot } from './Plot'
+import { Rank } from './Rank'
 import { Surface } from './Surface'
 import { Table } from './Table'
+import { Treemap } from './Treemap'
+import { WorldMap } from './WorldMap'
 
 type Props = { blocks: Block[]; live: string[]; run: Run; reload: () => void }
 
@@ -25,6 +29,10 @@ export function Blocks({ blocks, live, run, reload }: Props) {
       case 'news': return <News key={i} block={b} run={run} />
       case 'surface': return <Surface key={i} block={b} />
       case 'graph': return <Graph key={i} block={b} run={run} />
+      case 'treemap': return <Treemap key={i} block={b} run={run} />
+      case 'map': return <WorldMap key={i} block={b} run={run} />
+      case 'flow': return <Flow key={i} block={b} />
+      case 'rank': return <Rank key={i} block={b} run={run} />
       case 'keys': return <Keys key={i} block={b} reload={reload} />
       case 'upload': return <Upload key={i} block={b} run={run} />
       case 'menu': {

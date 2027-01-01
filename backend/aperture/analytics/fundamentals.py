@@ -57,6 +57,60 @@ BY_NAME = {ln.name: ln for ln in LINES}
 NON_ADDITIVE = {"EPS basic", "EPS diluted", "Diluted shares"}  # cannot be obtained by subtracting year-to-date figures
 
 
+def income_flow(row: pd.Series) -> tuple[list[dict], list[dict]] | None:
+    """Revenue followed down to net income as nodes and links that add up. None when the filed lines do not allow it.
+
+    What the filing leaves between two lines is shown as an "other" amount, which is arithmetic on filed figures, not an estimate.
+    """
+    def at(name: str) -> float | None:
+        v = row.get(name)
+        return float(v) if v is not None and np.isfinite(v) else None
+
+    rev, net, op, tax = at("Revenue"), at("Net income"), at("Operating income"), at("Income tax")
+    if not rev or rev <= 0 or not net or net <= 0 or (op is not None and not 0 < op <= rev):
+        return None
+    tiny, col = rev * 0.004, 0
+    nodes = [{"id": "rev", "label": "Revenue", "value": rev, "col": 0, "tone": "in"}]
+    links: list[dict] = []
+
+    def add(src: str, key: str, label: str, value: float, tone: str) -> None:
+        if value > tiny:
+            nodes.append({"id": key, "label": label, "value": value, "col": col, "tone": tone})
+            links.append({"from": src, "to": key, "value": value})
+
+    base, left = "rev", rev
+    cost, gross = at("Cost of revenue"), at("Gross profit")
+    if op is not None:
+        if cost and gross and cost > 0 and gross >= op and abs(rev - cost - gross) <= rev * 0.01:
+            col += 1
+            add(base, "gross", "Gross profit", gross, "keep")
+            add(base, "cost", "Cost of sales", rev - gross, "cost")
+            base, left = "gross", gross
+        col += 1
+        add(base, "op", "Operating profit", op, "keep")
+        known = [(k, n, v) for k, n in (("rd", "R&D"), ("sga", "Selling and admin")) if (v := at({"rd": "R&D", "sga": "SG&A"}[k])) and v > 0]
+        if sum(v for *_, v in known) > left - op + tiny:
+            known = []  # the lines overlap or the profit includes other income, so they cannot be split
+        for k, n, v in known:
+            add(base, k, n, v, "cost")
+        add(base, "otherop", "Other operating" if known else "Operating costs", left - op - sum(v for *_, v in known), "cost")
+        base, left = "op", op
+    col += 1
+    tax = tax if tax and tax > 0 else 0.0
+    gap = left - tax - net
+    extra = -gap if gap < -tiny else 0.0
+    if extra >= net:
+        return None
+    nodes.append({"id": "net", "label": "Net income", "value": net, "col": col, "tone": "keep"})
+    links.append({"from": base, "to": "net", "value": net - extra})
+    add(base, "tax", "Income tax", tax, "cost")
+    add(base, "rest", "Interest and other" if op is not None else "All other costs", gap, "cost")
+    if extra:
+        nodes.append({"id": "extra", "label": "Other income", "value": extra, "col": col - 1, "tone": "in"})
+        links.append({"from": "extra", "to": "net", "value": extra})
+    return nodes, links
+
+
 def _rows(facts: pd.DataFrame, concept: str, unit: str) -> pd.DataFrame:
     f = facts[(facts["concept"] == concept) & (facts["unit"] == unit)]
     return f.assign(s=pd.to_datetime(f["start"]), e=pd.to_datetime(f["end"]), filed=f["filed"].fillna(""))

@@ -14,3 +14,5 @@ The optional all-MiniLM-L6-v2 model (sentence-transformers, Apache-2.0) is downl
 
 Aperture Terminal is independent. It is not affiliated with, endorsed by or derived from Bloomberg L.P. or any data provider.
 Market data is not covered by this licence; see docs/DATA_LICENSING.md.
+
+Country outlines from Natural Earth (public domain), https://www.naturalearthdata.com/, by way of world-atlas, Copyright Michael Bostock, ISC License.

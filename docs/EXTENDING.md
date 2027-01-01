@@ -41,7 +41,7 @@ def register(api):
 
 Parameter kinds: `symbol symbols int float str text choice date`. `rest=True` takes all remaining words. `advanced=True` hides a field behind *Advanced*. Set `mutates=True` if the function changes stored data, so going back does not repeat it.
 
-Blocks: `kv table chart plot heatmap gauge text menu` have helpers in `base.py`; `news surface graph quote keys upload` are plain dicts, so copy an existing use. Column formats: `num num0-4 pct chg chgpct big int bp date datetime badge bar`. `link="{symbol} GP"` makes a cell open a command.
+Blocks: `kv table chart plot heatmap gauge text menu treemap rank world_map` have helpers in `base.py`; `news surface graph flow quote keys upload` are plain dicts, so copy an existing use. Column formats: `num num0-4 pct chg chgpct big int bp date datetime year country badge bar`. `link="{symbol} GP"` makes a cell open a command.
 
 Raise `ApertureError`, `NotFound` or `InsufficientData` with a sentence the user can act on. For heavy work use `async with ctx.heavy: await asyncio.to_thread(fn, ...)`.
 

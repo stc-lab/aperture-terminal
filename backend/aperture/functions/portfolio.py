@@ -11,7 +11,7 @@ from ..analytics import risk, statistics
 from ..config import HERE
 from ..core.errors import ApertureError
 from ..services.alerts import METRICS
-from .base import Param, View, chart, col, function, heatmap, kv, line, menu, plot, table, text
+from .base import Param, View, chart, col, function, heatmap, kv, line, menu, plot, table, text, treemap
 from .markets import gather, snapshot
 
 NAME = Param("name", "str", "MAIN", "Portfolio")
@@ -37,6 +37,9 @@ async def port(ctx, name, action, symbol, quantity, cost) -> View:
     m = risk.metrics(x.returns, x.frame.periods_per_year)
     v.add(kv([("Net value USD", x.total, "big"), ("Unrealised profit", sum(r["pnl"] for r in cost_known) if cost_known else None, "chg"), ("Volatility", m["vol_ann"], "pct"), ("1-day VaR 95%", m["var95"] * abs(x.total), "big"), ("1-day CVaR 95%", m["cvar95"] * abs(x.total), "big"), ("Max drawdown (3Y, held)", m["max_dd"], "chgpct"), ("Effective positions", 1 / float(((x.weights.abs() / x.weights.abs().sum()) ** 2).sum()), "num1"), ("Positions", len(x.rows), "int")], "", 4))
     v.add(table([col("symbol", "Ticker", link="{symbol} DES"), col("name", "Name"), col("quantity", "Quantity", "num4"), col("cost", "Cost", "num2"), col("last", "Last", "num2"), col("day", "1D", "chgpct"), col("value", "Value USD", "big"), col("weight", "Weight", "pct"), col("weight", "", "bar"), col("pnl", "Profit", "chg"), col("pnl_pct", "%", "chgpct"), col("as_of", "Priced", "date"), col("del", "", link=f"PORT {name} del {{symbol}}")], [{**r, "del": "✕"} for r in x.rows], "Holdings"))
+    sized = [{"id": r["symbol"], "label": r["symbol"], "sub": r["name"], "size": abs(r["value"]), "value": r.get("day")} for r in x.rows if r.get("value")]
+    if len(sized) > 1:
+        v.add(treemap(sized, "Positions", "value, USD", "last day", 0.05, link="{id} GP", height=170))
     by = pd.DataFrame([r for r in x.rows if r.get("value") is not None]).groupby("sector")["value"].sum().sort_values(ascending=False)
     v.add(plot([{"name": "Value", "kind": "bar", "x": list(by.index), "y": by.tolist()}], "By sector, USD", height=150), chart([line("Growth of 100", (1 + x.returns).cumprod() * 100)], "Today's weights held for three years: a risk illustration, not your record", 180))
     return v.add(menu([(f"PRISK {name}", "Risk decomposition", "Contribution, stress tests, factor links"), (f"OPT {name}", "Optimiser", "Efficient frontier, minimum variance, risk parity"), (f"MC {name}", "Monte Carlo", "Range of outcomes")], "Next"))

@@ -46,6 +46,19 @@ class CoinbaseProvider(Provider):
                      volume=_f(s.get("volume")),
                      provenance=self.provenance(f"{product} ticker", self.BASE, t.get("time"), note="Change is versus 24h ago"))
 
+    async def day(self, instruments) -> list[dict]:
+        """The last 24 hours of every listed coin, in one request. Traded value is the coin volume at the last price."""
+        all_stats = await self.http.json(f"{self.BASE}/products/stats")
+        out = []
+        for inst in instruments:
+            s = (all_stats.get(inst.refs.get(self.id, "")) or {}).get("stats_24hour") or {}
+            last, first, volume = _f(s.get("last")), _f(s.get("open")), _f(s.get("volume"))
+            if last and volume:
+                out.append({"id": inst.symbol, "label": inst.symbol, "sub": inst.name, "size": last * volume, "value": last / first - 1 if first else None})
+        if not out:
+            raise ProviderError("coinbase: no 24-hour statistics")
+        return out
+
     async def bars(self, inst, start=None):
         product, end = inst.refs[self.id], utcnow()
         since = pd.Timestamp(start or end - timedelta(days=900)).to_pydatetime().replace(tzinfo=UTC)

@@ -49,6 +49,9 @@ export function readTick(text: string): [string, Price] | null {
   return [coin, { last, open: number(m.open_24h), high: number(m.high_24h), low: number(m.low_24h), volume: number(m.volume_24h), at: Date.parse(m.time) || Date.now() }]
 }
 
+/** A newer price. Figures it does not carry, such as the day's volume, stay as they were. */
+export const merge = (old: Price | undefined, next: Price): Price => (old ? { ...next, open: next.open ?? old.open, high: next.high ?? old.high, low: next.low ?? old.low, volume: next.volume ?? old.volume } : next)
+
 /** Live prices for every coin. It stops while the page is hidden, to save battery and data. */
 export type Feed = { prices: Record<string, Price>; state: 'loading' | 'live' | 'delayed' | 'paused' | 'failed' }
 let feed: Feed = { prices: {}, state: 'loading' }
@@ -77,7 +80,7 @@ async function connect() {
     const t = readTick(e.data)
     if (!t) return
     wait = 2000
-    waiting[t[0]] = t[1]
+    waiting[t[0]] = merge(waiting[t[0]] ?? feed.prices[t[0]], t[1])
     flush ||= window.setTimeout(() => { flush = 0; set({ prices: { ...feed.prices, ...waiting }, state: 'live' }); waiting = {} }, 400)
   }
   s.onclose = () => { if (socket !== s) return; socket = null; if (!document.hidden) { set({ state: 'delayed' }); again() } }
@@ -101,6 +104,23 @@ export async function candles(coin: string, range: Range, now = Date.now()): Pro
   }
   const rows = new Map((await Promise.all(jobs)).flat().map(([t, low, high, open, close]) => [t, [t, open, high, low, close]]))
   return [...rows.values()].sort((a, b) => a[0] - b[0])
+}
+
+const history = new Map<string, { at: number; data: Promise<[number, number][]> }>()
+/** A year or more of daily closes: Coinbase for coins, the nightly file for the rest. Coin history is asked again after ten minutes. */
+export function daily(symbol: string): Promise<[number, number][]> {
+  if (!Object.hasOwn(COINS, symbol)) return view(`GP.${symbol}`).then((v) => closes(v.blocks))
+  const old = history.get(symbol)
+  if (old && Date.now() - old.at < 600_000) return old.data
+  const data = candles(symbol, '1Y').then((c) => c.map((d) => [d[0], d[4]] as [number, number]))
+  data.catch(() => history.delete(symbol))
+  history.set(symbol, { at: Date.now(), data })
+  return data
+}
+/** The price line of a finished chart view, without its studies. */
+export function closes(blocks: Block[]): [number, number][] {
+  const s = blocks.find((b) => b.type === 'chart')?.series[0]
+  return (s?.data ?? []).map((d: number[]) => [d[0], d[d.length - 1]])
 }
 
 /** Shows only the last days of a time chart. */
