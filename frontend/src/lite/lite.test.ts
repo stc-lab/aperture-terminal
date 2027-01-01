@@ -1,5 +1,5 @@
 import { beforeEach, expect, test } from 'vitest'
-import { merge, newestFirst, readStats, readTick, within, type Price, type Row } from './data'
+import { merge, oncePerCompany, newestFirst, readStats, readTick, within, type Price, type Row } from './data'
 import { directory, suggest } from './command'
 import { appraise, dollars, load, parse, type Mine } from './store'
 
@@ -63,4 +63,7 @@ test('the command line opens a comparison', () => {
   const all = directory()
   expect(suggest('comp btc eth nonsense', all)[0]).toMatchObject({ text: 'COMP BTC ETH', to: 'compare/BTC,ETH' })
   expect(suggest('COMP', all)[0]).toMatchObject({ to: 'compare' })
+})
+test('two share classes of a company are drawn once', () => {
+  expect(oncePerCompany([{ name: 'Alpha Inc. (Class A)' }, { name: 'Alpha Inc. (Class C)' }, { name: 'Beta' }]).map((c) => c.name)).toEqual(['Alpha Inc. (Class A)', 'Beta'])
 })

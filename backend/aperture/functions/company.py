@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import re
 
 import numpy as np
 import pandas as pd
@@ -333,6 +334,7 @@ async def eqs(ctx, sector, min_growth, min_margin, min_roic, max_leverage, max_p
     keep = [r for r in rows if ok(r["growth"], min_growth) and ok(r["margin"], min_margin) and ok(r["roic"], min_roic) and ok(r["leverage"], max_leverage, False, 1) and ok(r["pe"], max_pe, False, 1) and ok(r["fscore"], min_f, True, 1)]
     sized = [{"id": r["symbol"], "label": r["symbol"], "sub": r["name"], "group": r["sector"], "size": r["revenue"], "value": r["growth"] if r["growth"] is not None and np.isfinite(r["growth"]) else None}
              for r in keep if r["revenue"] is not None and np.isfinite(r["revenue"]) and r["revenue"] > 0]
+    sized = list({re.sub(r" \(Class \w\)$", "", r["sub"] or r["id"]): r for r in reversed(sized)}.values())[::-1]  # a second share class reports the same accounts
     down = sort in ("pe", "leverage")
     keep.sort(key=lambda r: (r[sort] is None or not np.isfinite(r[sort]), (r[sort] or 0) * (1 if down else -1)))
     v = View("Equity Screener")

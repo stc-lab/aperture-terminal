@@ -2,6 +2,11 @@
 import type { Block, ViewData } from '../types'
 
 export type Row = { symbol: string; name: string; last: number; chg: number | null; pct: number | null; w: number | null; m: number | null; ytd: number | null; spark: number[]; date: string; src: string; unit: string }
+/** One entry per company: a second share class reports the same accounts. */
+export const oncePerCompany = <T extends { name: string }>(all: T[]): T[] => {
+  const seen = new Set<string>()
+  return all.filter((c) => { const n = c.name.replace(/ \(Class \w\)$/, ''); return !seen.has(n) && !!seen.add(n) })
+}
 export type Company = { symbol: string; name: string; sector: string; revenue?: number | null; growth?: number | null; margin?: number | null; roic?: number | null; fscore?: number | null; fy?: string }
 export type Index = { generatedAt: string; board: Block[]; series: string[]; pages: string[]; companies: Company[]; sources: { id: string; name: string; licence: string; url: string; attribution: string }[] }
 

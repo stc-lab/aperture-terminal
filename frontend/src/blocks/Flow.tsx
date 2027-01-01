@@ -15,7 +15,7 @@ export function Flow({ block }: { block: Block }) {
   const drawn = useMemo(() => {
     const nodes = block.nodes as Node[], links = block.links as Link[], cols = Math.max(...nodes.map((n) => n.col)) + 1
     const stacks = Array.from({ length: cols }, (_, c) => nodes.filter((n) => n.col === c))
-    const k = Math.min(...stacks.map((s) => (H - 26 - GAP * (s.length - 1)) / s.reduce((a, n) => a + n.value, 0)))
+    const k = Math.min(...stacks.map((s) => (H - 44 - GAP * (s.length - 1)) / s.reduce((a, n) => a + n.value, 0)))
     const step = (width - 104 - BAR) / Math.max(1, cols - 1)
     const at = new Map<string, { x: number; y: number; h: number; out: number; in: number }>()
     for (const [c, s] of stacks.entries()) { let y = 14; for (const n of s) { at.set(n.id, { x: 2 + c * step, y, h: Math.max(1, n.value * k), out: 0, in: 0 }); y += n.value * k + GAP } }

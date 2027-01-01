@@ -7,7 +7,7 @@ import { Treemap } from '../blocks/Treemap'
 import { WorldMap } from '../blocks/WorldMap'
 import { country, direction, format } from '../format'
 import type { Block } from '../types'
-import { COINS, view, type Index, type Price, type Row } from './data'
+import { COINS, view, type Index, type Price, type Row, oncePerCompany } from './data'
 import { Chips, Notes, run, State, Strip, useFeed, useLoad } from './parts'
 
 export function CoinMap({ height = 260 }: { height?: number }) {
@@ -25,7 +25,7 @@ export function CoinMap({ height = 260 }: { height?: number }) {
 const PAINT = { growth: ['Revenue growth', 0.25], margin: ['Operating margin', 0.4], roic: ['Return on capital', 0.4] } as const
 export function CompanyMap({ index, height = 320, sector = '' }: { index?: Index; height?: number; sector?: string }) {
   const [by, setBy] = useState<keyof typeof PAINT>('growth')
-  const items = useMemo(() => (index?.companies ?? []).filter((c) => (c.revenue ?? 0) > 0 && (!sector || c.sector === sector)).map((c) => ({ id: c.symbol, label: c.symbol, sub: c.name, group: c.sector, size: c.revenue!, value: c[by] ?? null })), [index, by, sector])
+  const items = useMemo(() => oncePerCompany((index?.companies ?? []).filter((c) => (c.revenue ?? 0) > 0 && (!sector || c.sector === sector))).map((c) => ({ id: c.symbol, label: c.symbol, sub: c.name, group: c.sector, size: c.revenue!, value: c[by] ?? null })), [index, by, sector])
   if (!items.length) return null
   const [name, hi] = PAINT[by]
   return <><div className="chips" role="group" aria-label="Colour by">{(Object.keys(PAINT) as (typeof by)[]).map((k) => <button key={k} aria-pressed={k === by} onClick={() => setBy(k)}>{PAINT[k][0]}</button>)}</div>
